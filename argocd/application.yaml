@@ -1,0 +1,19 @@
+# Chantier 04 · Application Argo CD (non exécutée : le projet est réalisé en mode sans cluster).
+# Avec un cluster, Argo CD synchroniserait deploy/recette à chaque commit intégré sur main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: code212-recette
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mimix752/code212-projets.git
+    targetRevision: main
+    path: deploy/recette
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: code212-recette
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

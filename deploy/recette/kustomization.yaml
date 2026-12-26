@@ -1,0 +1,11 @@
+# Chantier 04 · Source de vérité GitOps de la recette. L'image est déclarée PAR DIGEST.
+# Ce fichier n'est modifié (scripts/gitops-maj-digest.sh) qu'après le contrôle du digest.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: code212-recette
+resources:
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: localhost:5000/code212-projets
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

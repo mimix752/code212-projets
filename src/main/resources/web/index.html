@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code 212 Projets · Suivi des versions</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="entete">
+  <div class="marque">
+    <span class="logo" aria-hidden="true">212</span>
+    <div>
+      <h1>Code 212 Projets</h1>
+      <p>Du dépôt Git au Product Label</p>
+    </div>
+  </div>
+  <div class="service" id="service" aria-live="polite">Service : chargement…</div>
+</header>
+
+<main>
+  <section class="flux" aria-label="Parcours d'une version">
+    <ol>
+      <li><span class="etat VERIFYING">VERIFYING</span><small>Version déposée avec son SHA</small></li>
+      <li><span class="etat VERIFIED">VERIFIED</span><small>Jenkins : contrôles passés</small><span class="alt"><span class="etat TO_FIX">TO_FIX</span> si échec</span></li>
+      <li><span class="etat DEPLOYING">DEPLOYING</span><small>Encadrant : image attestée autorisée</small></li>
+      <li><span class="etat READY">READY</span><small>Recette : digest et /health vérifiés</small><span class="alt"><span class="etat DEPLOY_FAILED">DEPLOY_FAILED</span> si échec</span></li>
+      <li><span class="etat LABEL">LABEL</span><small>Validateur : Product Label</small></li>
+    </ol>
+  </section>
+
+  <div class="grille">
+    <section class="carte" aria-labelledby="t-depot">
+      <h2 id="t-depot">Déposer une version</h2>
+      <form id="form-depot" novalidate>
+        <label>Projet<input name="projet" value="code212-projets" required></label>
+        <label>Version<input name="version" placeholder="V1" required></label>
+        <label>SHA du commit<input name="revision" placeholder="git rev-parse HEAD" required pattern="[0-9a-f]{7,40}" spellcheck="false"></label>
+        <label>Heure du commit <span class="facultatif">(facultatif, ISO 8601)</span><input name="commitLe" placeholder="2026-12-26T10:15:00Z"></label>
+        <button type="submit">Soumettre</button>
+        <p class="erreur" id="err-depot" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="carte" aria-labelledby="t-mesures">
+      <h2 id="t-mesures">Mesures de livraison</h2>
+      <div class="kpis">
+        <div><span class="valeur" id="k-livrees">–</span><span class="libelle">versions livrées</span></div>
+        <div><span class="valeur" id="k-delai">–</span><span class="libelle">délai moyen commit → recette</span></div>
+        <div><span class="valeur" id="k-freq">–</span><span class="libelle">livraisons par jour</span></div>
+      </div>
+      <p class="note" id="k-exclues"></p>
+      <a class="lien" href="/api/evenements.csv" download="evenements.csv">Exporter les événements (CSV)</a>
+    </section>
+  </div>
+
+  <section class="carte" aria-labelledby="t-versions">
+    <div class="titre-ligne">
+      <h2 id="t-versions">Versions soumises</h2>
+      <button class="secondaire" id="rafraichir" type="button">Rafraîchir</button>
+    </div>
+    <div class="table-defile">
+      <table>
+        <thead>
+          <tr><th>Version</th><th>Projet</th><th>Révision</th><th>État</th><th>Build</th><th>Digest approuvé</th><th>Product Label</th><th>Action</th></tr>
+        </thead>
+        <tbody id="versions"><tr><td colspan="8" class="vide">Aucune version soumise.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="carte" aria-labelledby="t-journal">
+    <h2 id="t-journal">Journal des événements</h2>
+    <ul class="journal" id="journal"><li class="vide">Aucun événement.</li></ul>
+  </section>
+</main>
+
+<dialog id="dialogue" aria-labelledby="d-titre">
+  <form method="dialog" id="form-action" novalidate>
+    <h2 id="d-titre"></h2>
+    <p class="note" id="d-aide"></p>
+    <div id="d-champs"></div>
+    <p class="erreur" id="err-action" role="alert"></p>
+    <div class="boutons">
+      <button type="button" class="secondaire" id="d-annuler">Annuler</button>
+      <button type="submit" id="d-valider">Valider</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>ENSA Marrakech · Centre Code 212 · Projet de classe 02</footer>
+<script src="/app.js"></script>
+</body>
+</html>

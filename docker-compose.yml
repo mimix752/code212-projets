@@ -1,0 +1,23 @@
+# Lancement local de la plateforme avec PostgreSQL (chantier 01) : docker compose up --build
+# (lancer « mvn clean verify » avant, l'image est construite à partir du JAR testé).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: code212
+      POSTGRES_USER: code212
+      POSTGRES_PASSWORD: code212
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U code212"]
+      interval: 3s
+      retries: 20
+  plateforme:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/code212
+      DB_USER: code212
+      DB_PASSWORD: code212
+    ports: ["8090:8080"]

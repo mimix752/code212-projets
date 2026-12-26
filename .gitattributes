@@ -1,0 +1,6 @@
+# Les scripts shell sont exécutés par l'agent Linux de Jenkins : fins de ligne LF obligatoires
+*.sh text eol=lf
+Jenkinsfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.bat text eol=crlf

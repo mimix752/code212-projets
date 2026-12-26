@@ -1,0 +1,25 @@
+# Chantier 05 · Version cluster (NON exécutée, référence) : Argo Rollouts expose la candidate
+# à 20 % du trafic de recette et l'analyse Prometheus décide de la poursuite ou de l'abandon.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: code212-projets
+spec:
+  replicas: 5
+  selector:
+    matchLabels: { app: code212-projets }
+  template:
+    metadata:
+      labels: { app: code212-projets }
+    spec:
+      containers:
+        - name: code212-projets
+          image: localhost:5000/code212-projets@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          ports: [{ containerPort: 8080 }]
+  strategy:
+    canary:
+      steps:
+        - setWeight: 20
+        - analysis:
+            templates: [{ templateName: latence-p95 }]
+        - setWeight: 100
