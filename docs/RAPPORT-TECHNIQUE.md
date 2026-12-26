@@ -33,63 +33,88 @@ Règles appliquées :
 Jenkins publie ses résultats sur la plateforme en retrouvant la soumission **par son SHA**
 (`POST /api/projets/{projet}/revisions/{sha}/{build|approbation|recette}`).
 
-## 2. Parcours réel V1 → V2 → V3
+## 2. Parcours réel V1 → V2 → V3 (exécution du 26/12/2026)
+
+Plateforme réinitialisée (base vide), puis chaque version est un commit poussé sur `main`, soumise
+sur la plateforme avec son SHA exact avant que Jenkins ne la construise.
 
 | Version | Commit | Build | Résultat Jenkins | État sur la plateforme |
 |---|---|---|---|---|
-| V1 (régression sur les créneaux adjacents) | `020a15a` | #3 | FAILURE (test `creneauxAdjacentsSontAutorises`) | TO_FIX |
-| V2 (correction) | `f697987` | #4 | SUCCESS | VERIFIED → DEPLOYING → READY |
-| V3 (route de santé renommée en `/sante`) | à compléter | à compléter | build vert, recette en échec | DEPLOY_FAILED |
+| V1 (régression sur les créneaux adjacents) | `2f58aa0` | #9 | FAILURE : `creneauxAdjacentsSontAutorises` (26 tests, 1 erreur) | TO_FIX |
+| V2 (correction) | `78b8500` | #10 | SUCCESS : digest `sha256:2d854432…bd60` autorisé, recette OK | VERIFIED → DEPLOYING → READY, label « Code 212 Ready » |
+| V3 (route de santé renommée en `/sante`) | `8129694` | #12 | build vert, digest `sha256:1387f6e0…312a` autorisé, recette en échec (`/health` KO) | DEPLOY_FAILED |
 
-Captures : Stage View des builds #3 et #4 · page de la plateforme avec V1, V2, V3 · Product Label de V2.
+Délai mesuré pour V2 : commit 20:35:47Z → recette OK 20:39:50Z, soit **4 min** (build #10, `run.md`).
 
-## 3. Chantiers
+Barrière de recette : le build attend sur l'étape « Autorisation de l'encadrant » que le digest
+qu'il a construit soit autorisé sur la plateforme (`GET /api/approbations/{digest}`) ; un digest non
+autorisé ne part jamais en recette, même s'il est déclaré dans Git.
+
+> Honnêteté sur les rôles : pendant cette exécution, l'autorisation de l'encadrant et l'attribution
+> du label par le validateur ont été faites par les scripts `outils/demo.ps1` (étapes
+> `approuver-V2/V3`, `label-V2`), qui lisent le digest dans le manifeste de provenance archivé par
+> Jenkins. Le jour de la démonstration, ces deux actions se font dans l'interface de la plateforme.
+
+Captures : Stage View #9, #10, #12 · page de la plateforme avec V1, V2, V3 · Product Label de V2.
+
+## 3. Chantiers (builds réels)
 
 ### 01 · Persister et tester avec PostgreSQL
 - Migrations Flyway `V1__creer_soumissions.sql`, `V2__creer_evenements.sql` ; dépôt `DepotJdbc`.
 - `DepotJdbcIT` (Failsafe) démarre un PostgreSQL 16 éphémère par Testcontainers : persistance de SHA,
   statut, build et digest ; V1 et V2 séparées ; unicité ; rejet d'un build d'un autre SHA ; idempotence.
-- Migration défectueuse : `demo/chantier01/V3__migration_defectueuse.sql` copiée dans `db/migration`
-  → `DepotJdbcIT` échoue, la CI s'arrête avant l'image ; retirée → même suite verte.
-- Captures : build rouge (migration en cause) et build vert, rapports `failsafe-reports`.
+- **Build #16** (`be81773`) : migration `V3__migration_defectueuse.sql` ajoutée → `DepotJdbcIT` 4 erreurs
+  sur 4, la CI s'arrête avant l'image. **Build #17** (`e741e94`) : migration retirée → vert, recette OK.
 
 ### 02 · Vérifier le contrat du résultat de build
 - Consommateur : `ResultatBuildConsommateurPactTest` exige `GET /builds/{n}` → `commit`, `buildNumber`, `passed`.
 - Fournisseur : `ResultatBuildFournisseurPactIT` rejoue le contrat contre un fournisseur HTTP de test.
-- `CONTRAT_SANS_COMMIT=true` : le fournisseur retire `commit`, la vérification échoue et aucune image
-  n'est publiée. Le test métier `refuseBuildDunAutreCommit` reste à côté du contrat.
+- **Build #18** (`9ff5979`, `CONTRAT_SANS_COMMIT=true`) : « has a matching body (FAILED) », 1 échec,
+  aucune image publiée. **Build #19** (`4c52a51`) : contrat respecté, vert.
 - Voie simulée : le fournisseur est un serveur de test ; Jenkins n'expose pas réellement cette route.
 
 ### 03 · Contrôler la provenance de l'image
-- Image construite après `mvn clean verify`, taggée par SHA (`localhost:5000/code212-projets:<sha12>`),
-  publiée dans le registre de TP ; digest relevé après le push (`target/image.env`).
-- SBOM CycloneDX (`target/sbom.json`) : JAR et dépendances Maven d'exécution, hors image de base.
-- Variante documentée de l'attestation : manifeste de provenance (`target/provenance.json`) qui lie
-  commit, build, digest, empreinte du JAR et du SBOM, archivé avec empreinte par le job de confiance
-  (signé HMAC si le credential `code212-provenance` existe).
-- `verifier-digest.sh` refuse une image candidate dont le digest diffère (paramètre `IMAGE_CANDIDATE`).
-- Exemple réel : build #1, digest `sha256:f47be9f71a52b3af6be999eb3f7e8f9e7c920704be29f9173038f617fef21338`.
+- Image taggée par SHA, publiée dans le registre de TP (`localhost:5000`), digest relevé après le push.
+- SBOM CycloneDX (`target/sbom.json`) et manifeste de provenance (`target/provenance.json`) archivés
+  avec empreinte : commit, build, digest, empreintes du JAR et du SBOM.
+- **Build #20** (`c99e6c3`) : image candidate = image de V2 (`…@sha256:2d854432…`) → **REFUSÉ** : le digest
+  ne correspond pas à celui du build. **Build #21** (`0bc56e5`) : image construite → **ACCEPTÉ**.
 
 ### 04 · Déployer et restaurer avec GitOps (mode sans cluster)
-- Configuration de recette déclarée par digest dans `deploy/recette/` (Kustomize), modifiée par
-  `gitops-maj-digest.sh` seulement après le contrôle du digest et l'autorisation de l'encadrant.
-- `recette-locale.sh` lance l'image déclarée dans Git, relève la révision de configuration, l'image
-  réellement lancée et `/health` ; échec si l'image diffère du digest approuvé.
-- Retour arrière : `git revert` du commit de digest puis `RECETTE_DEPUIS_GIT=true`.
+- **Build #11** (`9827534`) : `deploy/recette/` déclare le digest de V2 → recette depuis Git OK.
+- **Build #13** (`cc72ea6`) : Git déclare le digest de V3 → recette en échec (`/health` KO).
+- **Retour arrière** : `git revert` du commit de V3 (`935d85e`, build #14) puis commit de
+  réconciliation `3a33b4c` (**build #15**) qui garde la recette pilotée par Git : la recette relance
+  le digest de V2, `/health` OK. (Le script de démo fait désormais revert + réconciliation en un seul commit.)
 - Non exécuté : Argo CD (`argocd/application.yaml` fourni). Exécuté à la place : recette locale + diff.
 
 ### 05 · Bloquer une version dégradée (simulation)
-- Deux conteneurs de la même image sous la même charge ; candidate ralentie par `DELAI_MS`.
-- Métrique : latence p95 de `GET /api/soumissions` ; seuil p95 ≤ 150 ms ; 200 requêtes minimum.
-- 250 ms → interruption, la stable reste accessible ; 0 ms → promotion. Décision identifiée comme simulée.
-- Référence cluster non exécutée : `deploy/rollout/` (Argo Rollouts + analyse Prometheus).
+- Deux conteneurs de la même image, 200 requêtes chacun, métrique p95 de `GET /api/soumissions`, seuil 150 ms.
+
+| Build | Délai candidate | p95 stable | p95 candidate | Décision |
+|---|---|---|---|---|
+| #11 | 0 ms | 13,0 ms | 10,2 ms | PROMOTION |
+| #10 | 250 ms | 13,8 ms | 270,4 ms | INTERRUPTION, la stable reste accessible |
+| #25 | 250 ms | 12,7 ms | 272,7 ms | INTERRUPTION, la stable reste accessible |
+
+- Décision identifiée comme simulée ; référence cluster non exécutée : `deploy/rollout/`.
 
 ### 06 · Observer et mesurer
 - `MesureLivraison` sur `mesures/evenements-exemple.csv` : V2 = 13 min, V1 et V3 exclues
   (le CSV d'exemple n'était pas joint à l'énoncé : il est reconstitué pour respecter cette valeur).
-- Export des événements réels : interface (CSV) et `target/mesures/evenements-run.csv` de chaque build,
-  où commit, build et déploiement partagent la même révision.
-- Comparaison avant/après : `CACHE_MAVEN=froid` puis `chaud`, taille des échantillons et limites indiquées.
+- Événements réels exportés à chaque build (`target/mesures/evenements-run.csv`).
+- Amélioration testée : cache Maven conservé entre builds. Mesure : durée de l'étape « 01-02 Build,
+  tests et contrats » (`target/mesures/run.csv`).
+
+| Run | Build | Cache | Durée (s) |
+|---|---|---|---|
+| avant 1 | #22 (`4426e37`) | froid | 297 |
+| avant 2 | #23 (`dd78d60`) | froid | 363 |
+| après 1 | #24 (`241a213`) | chaud | 24 |
+| après 2 | #25 (`992a0d0`) | chaud | 24 |
+
+Moyenne avant 330 s, après 24 s : **−93 %**. Limites : 2 runs par phase seulement, même machine,
+le run froid dépend du réseau vers Maven Central (écart de 66 s entre les deux runs froids).
 
 ## 4. Ce qui est exécuté, ce qui est simulé
 
