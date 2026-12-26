@@ -48,7 +48,7 @@ public final class Application {
 
         var serveur = HttpServer.create(new InetSocketAddress(hote, port), 0);
         serveur.setExecutor(Executors.newFixedThreadPool(16));
-        serveur.createContext("/health", exchange -> repondre(exchange, "/health", "ok\n"));
+        serveur.createContext("/sante", exchange -> repondre(exchange, "/sante", "ok\n"));
         serveur.createContext("/version", exchange -> {
             var infos = new LinkedHashMap<String, Object>();
             infos.put("commit", env("GIT_COMMIT", "inconnu"));
