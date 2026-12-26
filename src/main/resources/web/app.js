@@ -39,8 +39,11 @@ const ACTIONS = {
   READY: { libelle: "Attribuer le label", action: "label" },
 };
 
+let idsConnus = new Set();
+
 async function chargerVersions() {
   const versions = await api("/api/soumissions");
+  mettreAJourAccueil(versions);
   const tbody = $("#versions");
   tbody.replaceChildren();
   if (versions.length === 0) {
@@ -53,6 +56,7 @@ async function chargerVersions() {
   }
   for (const v of versions) {
     const tr = document.createElement("tr");
+    if (idsConnus.size && !idsConnus.has(v.id)) tr.className = "nouveau";
     tr.appendChild(cellule(v.version));
     tr.appendChild(cellule(v.projet));
     const rev = cellule(court(v.revision, 12), "mono");
@@ -78,6 +82,43 @@ async function chargerVersions() {
     }
     tbody.appendChild(tr);
   }
+  idsConnus = new Set(versions.map((v) => v.id));
+}
+
+/* ---------- Bandeau d'accueil : compteurs et humeur du robot ---------- */
+function compter(el, cible) {
+  const depart = Number(el.textContent) || 0;
+  if (depart === cible) return;
+  const debut = performance.now();
+  const pas = (t) => {
+    const k = Math.min(1, (t - debut) / 600);
+    el.textContent = Math.round(depart + (cible - depart) * k);
+    if (k < 1) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+
+const PAROLES = {
+  VERIFYING: (v) => `${v.version} est en vérification par Jenkins…`,
+  TO_FIX: (v) => `${v.version} a échoué : il faut corriger puis soumettre une nouvelle version.`,
+  VERIFIED: (v) => `${v.version} a passé les contrôles. L'encadrant peut autoriser son image.`,
+  DEPLOYING: (v) => `${v.version} part en recette avec son digest approuvé.`,
+  READY: (v) => (v.productLabel ? `${v.version} porte le label « ${v.productLabel} ».` : `${v.version} est prête : elle attend son Product Label.`),
+  DEPLOY_FAILED: (v) => `La recette de ${v.version} a échoué : le label lui est refusé.`,
+};
+
+function mettreAJourAccueil(versions) {
+  compter($("#h-versions"), versions.length);
+  compter($("#h-ready"), versions.filter((v) => v.statut === "READY").length);
+  compter($("#h-labels"), versions.filter((v) => v.productLabel).length);
+  const robot = $("#robot");
+  const derniere = versions[versions.length - 1];
+  robot.classList.remove("ok", "ko", "attente");
+  if (!derniere) return;
+  robot.classList.add(
+    ["READY"].includes(derniere.statut) ? "ok" : ["TO_FIX", "DEPLOY_FAILED"].includes(derniere.statut) ? "ko" : "attente"
+  );
+  $("#bulle").textContent = PAROLES[derniere.statut](derniere);
 }
 
 async function chargerJournal() {
@@ -254,5 +295,59 @@ $("#form-action").addEventListener("submit", async (ev) => {
 
 $("#rafraichir").addEventListener("click", toutCharger);
 
+/* ---------- Particules du fond ---------- */
+function particules() {
+  const canvas = $("#particules");
+  if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  let points = [];
+  const taille = () => {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    points = Array.from({ length: Math.round((innerWidth * innerHeight) / 26000) }, () => ({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+    }));
+  };
+  const dessiner = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of points) {
+      p.x = (p.x + p.vx + canvas.width) % canvas.width;
+      p.y = (p.y + p.vy + canvas.height) % canvas.height;
+      ctx.fillStyle = "rgba(56,225,255,0.55)";
+      ctx.fillRect(p.x, p.y, 1.6, 1.6);
+    }
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const dx = points[i].x - points[j].x, dy = points[i].y - points[j].y;
+        const d = dx * dx + dy * dy;
+        if (d < 12000) {
+          ctx.strokeStyle = `rgba(139,92,255,${0.18 * (1 - d / 12000)})`;
+          ctx.beginPath();
+          ctx.moveTo(points[i].x, points[i].y);
+          ctx.lineTo(points[j].x, points[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(dessiner);
+  };
+  addEventListener("resize", taille);
+  taille();
+  dessiner();
+}
+
+/* ---------- Apparition des cartes au défilement ---------- */
+function reveler() {
+  const cibles = document.querySelectorAll("main > section, main > .grille > section");
+  const obs = new IntersectionObserver((entrees) => {
+    for (const e of entrees) if (e.isIntersecting) { e.target.classList.add("visible"); obs.unobserve(e.target); }
+  }, { threshold: 0.1 });
+  for (const c of cibles) { c.classList.add("revele"); obs.observe(c); }
+}
+
+particules();
+reveler();
 chargerService();
 toutCharger();
+setInterval(toutCharger, 10000);

@@ -27,7 +27,9 @@ import ma.uca.code212.soumissions.Soumission;
  * POST /api/soumissions/{id}/approbation    {digest}                            (encadrant)
  * POST /api/soumissions/{id}/recette        {digestObserve, santeOk}            (recette)
  * POST /api/soumissions/{id}/label          {label}                             (validateur de démo)
+ * GET  /api/projets/{projet}/revisions/{sha}                                    (Jenkins, par SHA)
  * POST /api/projets/{projet}/revisions/{sha}/{build|approbation|recette}       (Jenkins, par SHA)
+ * GET  /api/approbations/{digest}           soumission dont ce digest est autorisé (barrière de recette)
  * GET  /api/evenements | /api/evenements.csv
  * GET  /api/metriques
  * </pre>
@@ -88,13 +90,24 @@ public final class ApiSoumissions implements HttpHandler {
                 return vue(appliquer(id, p[4], corps(ex)));
             }
             case "projets" -> {
-                // /api/projets/{projet}/revisions/{sha}/{action}
-                if (p.length != 7 || !p[4].equals("revisions")) {
+                // GET  /api/projets/{projet}/revisions/{sha}
+                // POST /api/projets/{projet}/revisions/{sha}/{action}
+                if (p.length < 6 || p.length > 7 || !p[4].equals("revisions")) {
                     throw new NoSuchElementException("Route inconnue");
                 }
+                var soumission = service.trouverParRevision(p[3], p[5]);
+                if (p.length == 6) {
+                    return vue(soumission);
+                }
                 exigerPost(methode);
-                long id = service.trouverParRevision(p[3], p[5]).id();
-                return vue(appliquer(id, p[6], corps(ex)));
+                return vue(appliquer(soumission.id(), p[6], corps(ex)));
+            }
+            case "approbations" -> {
+                // GET /api/approbations/{digest} : la soumission dont ce digest a été autorisé par l'encadrant
+                if (p.length != 4) {
+                    throw new NoSuchElementException("Route inconnue");
+                }
+                return vue(service.trouverParDigestApprouve(p[3]));
             }
             case "evenements" -> {
                 return service.evenements();

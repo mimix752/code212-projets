@@ -130,6 +130,14 @@ public final class ServiceSoumissions {
             "Aucune soumission du projet " + projet + " pour la révision " + revision));
     }
 
+    /** Barrière de recette : seul un digest autorisé par l'encadrant peut être déployé. */
+    public Soumission trouverParDigestApprouve(String digest) {
+        return depot.lister().stream()
+            .filter(s -> digest.equals(s.digestApprouve()))
+            .findFirst()
+            .orElseThrow(() -> new NoSuchElementException("Aucune image autorisée pour le digest " + digest));
+    }
+
     public Soumission trouver(long id) {
         return depot.trouver(id).orElseThrow(() -> new NoSuchElementException("Soumission " + id + " introuvable"));
     }

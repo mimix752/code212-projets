@@ -141,4 +141,15 @@ class ServiceSoumissionsTest {
         assertThrows(java.util.NoSuchElementException.class,
             () -> service.trouverParRevision("code212-projets", SHA_V3));
     }
+
+    @Test
+    @DisplayName("Seul un digest autorisé par l'encadrant passe la barrière de recette")
+    void barriereDeRecetteParDigest() {
+        var v2 = service.soumettre("code212-projets", "V2", SHA_V2);
+        service.enregistrerBuild(v2.id(), new ResultatBuild(SHA_V2, 22, true));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.trouverParDigestApprouve(DIGEST_V2));
+        service.approuver(v2.id(), DIGEST_V2);
+        assertEquals("V2", service.trouverParDigestApprouve(DIGEST_V2).version());
+        assertThrows(java.util.NoSuchElementException.class, () -> service.trouverParDigestApprouve(DIGEST_AUTRE));
+    }
 }
