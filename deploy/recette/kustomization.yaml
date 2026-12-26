@@ -8,4 +8,4 @@ resources:
   - service.yaml
 images:
   - name: localhost:5000/code212-projets
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    digest: sha256:2d8544324ef000aa98e8db6ca02df0e504409f985bbc17b3287051bcada6bd60
