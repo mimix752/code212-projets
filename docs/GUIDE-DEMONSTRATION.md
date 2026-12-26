@@ -10,15 +10,18 @@ réalisée et ce que la capture prouve.
 3. Credential Jenkins **Secret text** `code212-provenance` (facultatif) : clé de signature de la provenance.
 4. Job **Pipeline script from SCM** → dépôt GitHub du projet, branche `*/main`, chemin `Jenkinsfile`.
    Le premier lancement charge les paramètres du pipeline ; lancer ensuite **Build with Parameters**.
-5. Plateforme : `docker compose up --build` → http://localhost:8090 (PostgreSQL) ou le JAR en local.
+5. Plateforme : `docker compose up -d --build` → http://localhost:8090 (PostgreSQL). Jenkins y publie
+   automatiquement le résultat du build, l'approbation et la recette de la soumission qui porte le SHA construit
+   (`scripts/plateforme.sh`, route `POST /api/projets/{projet}/revisions/{sha}/{action}`).
+6. Le fichier `VERSION` du dépôt donne le nom de la version construite (V1, V2, V3).
 
 ## 1. V1 → TO_FIX
 
 1. Introduire une régression (par exemple dans `Reservation.chevauche`, remplacer
    `debut.isBefore(autre.fin())` par `!debut.isAfter(autre.fin())`), commit, push.
 2. Interface → **Déposer une version** : V1 + `git rev-parse HEAD` (+ heure `git log -1 --format=%cI`).
-3. Jenkins, `VERSION_LIVREE=V1` → build rouge (rapport JUnit). Interface → **Résultat Jenkins**
-   avec le numéro du build et « Contrôles passés » décoché → **TO_FIX**.
+3. Jenkins (déclenché par le push) → build rouge (rapport JUnit). Le pipeline publie le résultat :
+   la soumission V1 passe en **TO_FIX** dans l'interface.
 
 ## 2. Chantier 01 · persistance réellement testée
 
@@ -37,11 +40,11 @@ réalisée et ce que la capture prouve.
 ## 4. V2 → VERIFIED → DEPLOYING → READY → Product Label
 
 1. Corriger la régression, commit, push, **Déposer** V2 avec son SHA.
-2. Jenkins `VERSION_LIVREE=V2` → vert. Interface → **Résultat Jenkins** (passé) → **VERIFIED**.
-3. Chantier 03 : relever le digest dans `target/image.env` / `provenance.json` (artefacts du build) →
-   **Approuver l'image** avec ce digest → **DEPLOYING**. Conserver ce digest.
-4. Chantier 04 : stage *Recette* → `target/recette/resultat.txt` (digest lancé + `/health`) →
-   **Résultat de recette** avec le digest observé → **READY**.
+2. Jenkins → vert, la soumission passe en **VERIFIED**.
+3. Chantier 03 : l'étape *Autorisation de l'encadrant* affiche le digest attesté (`provenance.json`) ;
+   cliquer **Autoriser** → **DEPLOYING**, le digest approuvé est conservé.
+4. Chantier 04 : stage *Recette* → `target/recette/resultat.txt` (digest lancé + `/health`), publié
+   sur la plateforme → **READY**.
 5. **Attribuer le label** → la ligne V2 montre commit, digest et label liés.
 
 ## 5. Chantier 03 · refus d'une image différente
@@ -66,9 +69,9 @@ Relancer avec `IMAGE_CANDIDATE=localhost:5000/code212-projets:build-<un autre bu
 
 ## 8. V3 → DEPLOY_FAILED
 
-Déposer V3 (nouveau commit), Jenkins vert, approuver son digest, puis lancer la recette avec une
-autre image (par exemple `RECETTE_DEPUIS_GIT=true` alors que Git déclare encore V2) : le digest
-observé diffère du digest approuvé → **Résultat de recette** avec ce digest → **DEPLOY_FAILED**.
+Déposer V3 (nouveau commit), puis lancer `RECETTE_DEPUIS_GIT=true` alors que Git déclare encore le
+digest de V2 : l'encadrant autorise l'image de V3, mais l'image lancée est celle de V2. La recette
+compare le digest déployé au digest approuvé → échec publié → **DEPLOY_FAILED**.
 Le Product Label est refusé pour V3.
 
 ## 9. Chantier 06 · délai et fréquence

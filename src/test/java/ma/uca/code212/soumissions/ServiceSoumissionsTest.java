@@ -132,4 +132,13 @@ class ServiceSoumissionsTest {
         assertEquals(TypeEvenement.COMMIT, premier.type());
         assertEquals(commit, premier.horodatage());
     }
+
+    @Test
+    @DisplayName("Jenkins retrouve la soumission par son SHA, pas par un identifiant interne")
+    void trouverParRevision() {
+        var v2 = service.soumettre("code212-projets", "V2", SHA_V2);
+        assertEquals(v2.id(), service.trouverParRevision("code212-projets", SHA_V2).id());
+        assertThrows(java.util.NoSuchElementException.class,
+            () -> service.trouverParRevision("code212-projets", SHA_V3));
+    }
 }

@@ -124,6 +124,12 @@ public final class ServiceSoumissions {
         return depot.evenements();
     }
 
+    /** Retrouve la soumission d'un projet à partir du SHA : c'est ainsi que Jenkins publie ses résultats. */
+    public Soumission trouverParRevision(String projet, String revision) {
+        return depot.trouverParRevision(projet, revision).orElseThrow(() -> new NoSuchElementException(
+            "Aucune soumission du projet " + projet + " pour la révision " + revision));
+    }
+
     public Soumission trouver(long id) {
         return depot.trouver(id).orElseThrow(() -> new NoSuchElementException("Soumission " + id + " introuvable"));
     }

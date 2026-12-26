@@ -1,6 +1,7 @@
 // Code 212 Projets · du commit Git au Product Label
 // Chantiers : 01 PostgreSQL/Flyway/Testcontainers · 02 Pact · 03 image, digest, SBOM, provenance
 //             04 GitOps (mode sans cluster) · 05 version dégradée (simulation) · 06 mesures
+// Chaque étape publie son résultat sur la plateforme, retrouvée par le SHA (scripts/plateforme.sh).
 pipeline {
     agent any
 
@@ -11,14 +12,16 @@ pipeline {
     }
 
     parameters {
-        string(name: 'VERSION_LIVREE', defaultValue: 'V2', description: 'Version de la soumission construite (V1, V2, V3)')
+        string(name: 'VERSION_LIVREE', defaultValue: '',
+            description: 'Version (V1, V2, V3). Vide : lue dans le fichier VERSION du dépôt')
         booleanParam(name: 'CONTRAT_SANS_COMMIT', defaultValue: false,
             description: 'Chantier 02 : le fournisseur retire le champ commit (la vérification Pact doit échouer)')
         string(name: 'IMAGE_CANDIDATE', defaultValue: '',
             description: 'Chantier 03 : image à promouvoir (vide = image construite). Une autre image doit être refusée')
-        booleanParam(name: 'DEPLOYER_RECETTE', defaultValue: true, description: 'Chantier 04 : recette locale par digest')
+        booleanParam(name: 'DEPLOYER_RECETTE', defaultValue: true,
+            description: 'Chantier 04 : autorisation de l\'encadrant puis recette locale par digest')
         booleanParam(name: 'RECETTE_DEPUIS_GIT', defaultValue: false,
-            description: 'Chantier 04 : déployer le digest déclaré dans Git (deploy/recette) au lieu de l\'image construite : révisions et retour arrière')
+            description: 'Chantier 04 : déployer le digest déclaré dans Git (deploy/recette) : révisions et retour arrière')
         string(name: 'DELAI_CANDIDATE_MS', defaultValue: '250',
             description: 'Chantier 05 : ralentissement de la candidate (0 = saine, 250 = dégradée)')
         choice(name: 'CACHE_MAVEN', choices: ['chaud', 'froid'],
@@ -27,6 +30,8 @@ pipeline {
 
     environment {
         REGISTRE = 'localhost:5000'
+        PROJET = 'code212-projets'
+        PLATEFORME_URL = 'http://host.docker.internal:8090'
     }
 
     stages {
@@ -35,10 +40,11 @@ pipeline {
                 checkout scm
                 script {
                     env.GIT_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                    currentBuild.description = "${params.VERSION_LIVREE} · ${env.GIT_COMMIT.take(12)}"
+                    env.VERSION = params.VERSION_LIVREE?.trim() ?: (fileExists('VERSION') ? readFile('VERSION').trim() : 'socle')
+                    currentBuild.description = "${env.VERSION} · ${env.GIT_COMMIT.take(12)}"
                 }
-                sh 'rm -rf mesures-run && echo "Révision construite : $GIT_COMMIT"'
-                sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} COMMIT"
+                sh 'rm -rf mesures-run && echo "Révision $GIT_COMMIT · version $VERSION"'
+                sh 'bash scripts/evenements-run.sh "$VERSION" COMMIT'
             }
         }
 
@@ -78,12 +84,14 @@ pipeline {
                     archiveArtifacts artifacts: 'target/pacts/**, target/reports/pact/**', allowEmptyArchive: true
                 }
                 success {
-                    sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} BUILD_OK"
+                    sh 'bash scripts/evenements-run.sh "$VERSION" BUILD_OK'
+                    sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":true}"'
                     recordCoverage(tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
                         sourceDirectories: [[path: 'src/main/java']])
                 }
                 failure {
-                    sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} BUILD_ECHEC || true"
+                    sh 'bash scripts/evenements-run.sh "$VERSION" BUILD_ECHEC || true'
+                    sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":false}"'
                     echo 'Build ou contrat en échec : la promotion est bloquée.'
                 }
             }
@@ -93,6 +101,9 @@ pipeline {
             steps {
                 sh 'bash scripts/image-publier.sh'
                 archiveArtifacts artifacts: 'target/sbom.json, target/sbom.xml, target/image.env', fingerprint: true
+                script {
+                    env.DIGEST_CONSTRUIT = sh(script: '. target/image.env && echo $DIGEST', returnStdout: true).trim()
+                }
             }
         }
 
@@ -112,19 +123,29 @@ pipeline {
             }
         }
 
+        stage('Autorisation de l\'encadrant') {
+            when { expression { params.DEPLOYER_RECETTE } }
+            steps {
+                timeout(time: 30, unit: 'MINUTES') {
+                    input message: "Encadrant : autoriser l'image attestée ${env.DIGEST_CONSTRUIT} (${env.VERSION}) ?",
+                        ok: 'Autoriser'
+                }
+                sh 'bash scripts/evenements-run.sh "$VERSION" APPROBATION "$DIGEST_CONSTRUIT"'
+                sh 'bash scripts/plateforme.sh approbation "{\\"digest\\":\\"$DIGEST_CONSTRUIT\\"}"'
+            }
+        }
+
         stage('04 · GitOps : configuration de recette') {
+            when { expression { params.DEPLOYER_RECETTE } }
             steps {
                 script {
-                    if (params.RECETTE_DEPUIS_GIT) {
-                        env.DIGEST = sh(script: "sed -n -E 's/^\\s*digest: (sha256:[0-9a-f]{64}).*/\\1/p' deploy/recette/kustomization.yaml",
-                            returnStdout: true).trim()
-                        echo "Digest déclaré dans Git : ${env.DIGEST}"
-                    } else {
-                        env.DIGEST = sh(script: '. target/image.env && echo $DIGEST', returnStdout: true).trim()
-                        sh 'bash scripts/gitops-maj-digest.sh "$DIGEST"'
+                    if (!params.RECETTE_DEPUIS_GIT) {
+                        sh 'bash scripts/gitops-maj-digest.sh "$DIGEST_CONSTRUIT"'
                     }
+                    env.DIGEST_DECLARE = sh(script: "sed -n -E 's/^\\s*digest: (sha256:[0-9a-f]{64}).*/\\1/p' deploy/recette/kustomization.yaml",
+                        returnStdout: true).trim()
+                    echo "Digest déclaré pour la recette : ${env.DIGEST_DECLARE}"
                 }
-                sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} APPROBATION ${env.DIGEST}"
                 archiveArtifacts artifacts: 'target/gitops/recette.patch', allowEmptyArchive: true
             }
         }
@@ -132,19 +153,30 @@ pipeline {
         stage('04 · Recette (mode sans cluster)') {
             when { expression { params.DEPLOYER_RECETTE } }
             steps {
-                sh 'bash scripts/recette-locale.sh'
+                sh 'DIGEST_APPROUVE="$DIGEST_CONSTRUIT" bash scripts/recette-locale.sh'
             }
             post {
-                success { sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} RECETTE_OK ${env.DIGEST}" }
-                failure { sh "bash scripts/evenements-run.sh ${params.VERSION_LIVREE} RECETTE_ECHEC ${env.DIGEST} || true" }
-                always { archiveArtifacts artifacts: 'target/recette/**', allowEmptyArchive: true }
+                success {
+                    sh 'bash scripts/evenements-run.sh "$VERSION" RECETTE_OK "$DIGEST_DECLARE"'
+                }
+                failure {
+                    sh 'bash scripts/evenements-run.sh "$VERSION" RECETTE_ECHEC "$DIGEST_DECLARE" || true'
+                }
+                always {
+                    sh '''
+                        OBSERVE="$(cat target/recette/digest-observe.txt 2>/dev/null || echo inconnu)"
+                        SANTE=false; [ "$(cat target/recette/sante.txt 2>/dev/null)" = "OK" ] && SANTE=true
+                        bash scripts/plateforme.sh recette "{\\"digestObserve\\":\\"$OBSERVE\\",\\"santeOk\\":$SANTE}"
+                    '''
+                    archiveArtifacts artifacts: 'target/recette/**', allowEmptyArchive: true
+                }
             }
         }
 
         stage('05 · Version dégradée (simulation)') {
             when { expression { params.DEPLOYER_RECETTE } }
             steps {
-                sh "DELAI_CANDIDATE_MS=${params.DELAI_CANDIDATE_MS} bash scripts/canary-comparer.sh \"\$DIGEST\""
+                sh "DELAI_CANDIDATE_MS=${params.DELAI_CANDIDATE_MS} bash scripts/canary-comparer.sh \"\$DIGEST_DECLARE\""
             }
             post {
                 always { archiveArtifacts artifacts: 'target/canary/**', allowEmptyArchive: true }
@@ -157,8 +189,8 @@ pipeline {
                     CP="target/code212-projets.jar:target/lib/*"
                     java -cp "$CP" ma.uca.code212.mesure.MesureLivraison mesures/evenements-exemple.csv | tee target/mesures/exemple.md
                     java -cp "$CP" ma.uca.code212.mesure.MesureLivraison mesures-run/evenements-run.csv | tee target/mesures/run.md
-                    cp mesures-run/evenements-run.csv target/mesures/
                     java -cp "$CP" ma.uca.code212.mesure.MesureLivraison --comparer target/mesures/run.csv | tee target/mesures/comparaison-run.md
+                    cp mesures-run/evenements-run.csv target/mesures/
                 '''
             }
         }
@@ -167,7 +199,7 @@ pipeline {
     post {
         always {
             archiveArtifacts artifacts: 'target/mesures/**, mesures-run/**', allowEmptyArchive: true
-            echo "Résultat : ${currentBuild.currentResult} · ${params.VERSION_LIVREE} · ${env.GIT_COMMIT}"
+            echo "Résultat : ${currentBuild.currentResult} · ${env.VERSION} · ${env.GIT_COMMIT}"
         }
     }
 }

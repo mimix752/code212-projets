@@ -27,6 +27,7 @@ import ma.uca.code212.soumissions.Soumission;
  * POST /api/soumissions/{id}/approbation    {digest}                            (encadrant)
  * POST /api/soumissions/{id}/recette        {digestObserve, santeOk}            (recette)
  * POST /api/soumissions/{id}/label          {label}                             (validateur de démo)
+ * POST /api/projets/{projet}/revisions/{sha}/{build|approbation|recette}       (Jenkins, par SHA)
  * GET  /api/evenements | /api/evenements.csv
  * GET  /api/metriques
  * </pre>
@@ -76,23 +77,24 @@ public final class ApiSoumissions implements HttpHandler {
                     }
                     exigerPost(methode);
                     JsonNode b = corps(ex);
-                    Instant commitLe = b.hasNonNull("commitLe") ? Instant.parse(b.get("commitLe").asText()) : null;
+                    Instant commitLe = b.hasNonNull("commitLe") ? instant(b.get("commitLe").asText()) : null;
                     return vue(service.soumettre(texte(b, "projet"), texte(b, "version"), texte(b, "revision"), commitLe));
                 }
-                long id = Long.parseLong(p[3]);
+                long id = identifiant(p[3]);
                 if (p.length == 4) {
                     return vue(service.trouver(id));
                 }
                 exigerPost(methode);
-                JsonNode b = corps(ex);
-                return vue(switch (p[4]) {
-                    case "build" -> service.enregistrerBuild(id, new ResultatBuild(texte(b, "commit"),
-                        b.path("buildNumber").asInt(), b.path("passed").asBoolean()));
-                    case "approbation" -> service.approuver(id, texte(b, "digest"));
-                    case "recette" -> service.terminerRecette(id, texte(b, "digestObserve"), b.path("santeOk").asBoolean());
-                    case "label" -> service.attribuerLabel(id, texte(b, "label"));
-                    default -> throw new NoSuchElementException("Action inconnue : " + p[4]);
-                });
+                return vue(appliquer(id, p[4], corps(ex)));
+            }
+            case "projets" -> {
+                // /api/projets/{projet}/revisions/{sha}/{action}
+                if (p.length != 7 || !p[4].equals("revisions")) {
+                    throw new NoSuchElementException("Route inconnue");
+                }
+                exigerPost(methode);
+                long id = service.trouverParRevision(p[3], p[5]).id();
+                return vue(appliquer(id, p[6], corps(ex)));
             }
             case "evenements" -> {
                 return service.evenements();
@@ -113,6 +115,18 @@ public final class ApiSoumissions implements HttpHandler {
             }
             default -> throw new NoSuchElementException("Route inconnue");
         }
+    }
+
+    /** Une action d'acteur sur une soumission : Jenkins, encadrant, recette ou validateur. */
+    private Soumission appliquer(long id, String action, JsonNode b) {
+        return switch (action) {
+            case "build" -> service.enregistrerBuild(id, new ResultatBuild(texte(b, "commit"),
+                b.path("buildNumber").asInt(), b.path("passed").asBoolean()));
+            case "approbation" -> service.approuver(id, texte(b, "digest"));
+            case "recette" -> service.terminerRecette(id, texte(b, "digestObserve"), b.path("santeOk").asBoolean());
+            case "label" -> service.attribuerLabel(id, texte(b, "label"));
+            default -> throw new NoSuchElementException("Action inconnue : " + action);
+        };
     }
 
     public static String csv(List<Evenement> evenements) {
@@ -145,6 +159,23 @@ public final class ApiSoumissions implements HttpHandler {
         m.put("digestDeploye", s.digestDeploye());
         m.put("productLabel", s.productLabel());
         return m;
+    }
+
+    /** Accepte 2026-12-26T10:15:00Z comme 2026-12-26T11:15:00+01:00 (sortie de git log --format=%cI). */
+    private static Instant instant(String texte) {
+        try {
+            return java.time.OffsetDateTime.parse(texte).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("Horodatage ISO 8601 invalide : " + texte);
+        }
+    }
+
+    private static long identifiant(String texte) {
+        try {
+            return Long.parseLong(texte);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Identifiant de soumission invalide : " + texte);
+        }
     }
 
     private static JsonNode corps(HttpExchange ex) throws IOException {

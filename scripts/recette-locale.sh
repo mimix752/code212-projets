@@ -3,6 +3,7 @@
 # déclaré dans deploy/recette/kustomization.yaml. Relève la révision Git de configuration,
 # l'image réellement lancée et la santé du service.
 # Variables : REGISTRE (localhost:5000), RECETTE_PORT (18080), RECETTE_HOTE (host.docker.internal)
+#             DIGEST_APPROUVE : digest autorisé par l'encadrant ; la recette échoue si l'image lancée diffère
 set -euo pipefail
 REGISTRE="${REGISTRE:-localhost:5000}"
 PORT="${RECETTE_PORT:-18080}"
@@ -30,9 +31,16 @@ Révision Git de configuration : ${REVISION_CONFIG}
 Digest déclaré dans Git       : ${DIGEST}
 Image réellement lancée       : ${LANCEE}
 Digest observé                : ${OBSERVE}
+Digest approuvé               : ${DIGEST_APPROUVE:-non fourni}
 Santé /health                 : ${SANTE}
 Horodatage                    : $(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOT
 cat target/recette/resultat.txt
-[[ "${SANTE}" == "OK" && "${OBSERVE}" == "${DIGEST}" ]] || { echo "RECETTE EN ÉCHEC"; exit 1; }
+echo "${OBSERVE}" > target/recette/digest-observe.txt
+echo "${SANTE}" > target/recette/sante.txt
+[[ "${SANTE}" == "OK" ]] || { echo "RECETTE EN ÉCHEC : /health ne répond pas"; exit 1; }
+[[ "${OBSERVE}" == "${DIGEST}" ]] || { echo "RECETTE EN ÉCHEC : l'image lancée n'est pas celle déclarée dans Git"; exit 1; }
+if [[ -n "${DIGEST_APPROUVE:-}" && "${OBSERVE}" != "${DIGEST_APPROUVE}" ]]; then
+  echo "RECETTE EN ÉCHEC : le digest déployé diffère du digest approuvé"; exit 1
+fi
 echo "RECETTE OK"
