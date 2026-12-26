@@ -135,9 +135,12 @@ pipeline {
             when { expression { env.SOUMISE == 'true' && env.RECETTE_DEPUIS_GIT != 'true' } }
             steps {
                 echo "En attente de l'autorisation du digest ${env.DIGEST_CONSTRUIT} sur la plateforme (${env.PLATEFORME_URL})"
-                timeout(time: 30, unit: 'MINUTES') {
-                    waitUntil(initialRecurrencePeriod: 10000, quiet: true) {
-                        sh(script: 'bash scripts/approbation.sh attendre "$DIGEST_CONSTRUIT"', returnStatus: true) == 0
+                script {
+                    // waitUntil attend une expression booléenne : en déclaratif, elle doit être dans un bloc script.
+                    timeout(time: 30, unit: 'MINUTES') {
+                        waitUntil(initialRecurrencePeriod: 10000, quiet: true) {
+                            return sh(script: 'bash scripts/approbation.sh attendre "$DIGEST_CONSTRUIT"', returnStatus: true) == 0
+                        }
                     }
                 }
                 sh 'bash scripts/approbation.sh exiger "$DIGEST_CONSTRUIT"'
