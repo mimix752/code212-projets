@@ -41,85 +41,98 @@ const ACTIONS = {
 
 let idsConnus = new Set();
 
+/* Ligne de parcours : déposée, vérifiée, autorisée, recette, label.
+   fait = étapes franchies ; echec = étape qui a échoué ; courant = étape attendue. */
+const ETAPES = ["Déposée", "Vérifiée par Jenkins", "Image autorisée", "Recette", "Label"];
+const AVANCEMENT = {
+  VERIFYING: { faites: 1 },
+  TO_FIX: { faites: 1, echec: 1 },
+  VERIFIED: { faites: 2 },
+  DEPLOYING: { faites: 3 },
+  READY: { faites: 4 },
+  DEPLOY_FAILED: { faites: 3, echec: 3 },
+};
+
+function parcours(v) {
+  const a = AVANCEMENT[v.statut] || { faites: 0 };
+  const faites = v.productLabel ? 5 : a.faites;
+  const ol = document.createElement("ol");
+  ol.className = "parcours";
+  const lecture = [];
+  ETAPES.forEach((nom, i) => {
+    const li = document.createElement("li");
+    let etat = "à venir";
+    if (i < faites) { li.className = "fait"; etat = "franchie"; }
+    else if (a.echec === i) { li.className = "echec"; etat = "en échec"; }
+    else if (i === faites && a.echec == null) { li.className = "courant"; etat = "en attente"; }
+    li.title = `${nom} : ${etat}`;
+    lecture.push(`${nom} ${etat}`);
+    li.appendChild(document.createElement("span"));
+    ol.appendChild(li);
+  });
+  ol.setAttribute("aria-label", lecture.join(", "));
+  return ol;
+}
+
 async function chargerVersions() {
   const versions = await api("/api/soumissions");
-  mettreAJourAccueil(versions);
+  $("#h-versions").textContent = versions.length;
+  $("#h-ready").textContent = versions.filter((v) => v.statut === "READY").length;
   const tbody = $("#versions");
   tbody.replaceChildren();
   if (versions.length === 0) {
     const tr = document.createElement("tr");
-    const td = cellule("Aucune version soumise.", "vide");
+    const td = cellule("Aucune version pour l'instant. Déposez la première avec le SHA de son commit.", "vide");
     td.colSpan = 8;
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
   }
-  for (const v of versions) {
+  for (const v of [...versions].reverse()) {
     const tr = document.createElement("tr");
     if (idsConnus.size && !idsConnus.has(v.id)) tr.className = "nouveau";
-    tr.appendChild(cellule(v.version));
-    tr.appendChild(cellule(v.projet));
-    const rev = cellule(court(v.revision, 12), "mono");
+    const nom = cellule(v.version, "version");
+    const projet = document.createElement("small");
+    projet.textContent = v.projet;
+    nom.appendChild(projet);
+    tr.appendChild(nom);
+    tr.appendChild(cellule(parcours(v)));
+    tr.appendChild(cellule(badge(v.statut)));
+    const rev = cellule(v.revision.slice(0, 7), "code");
     rev.title = v.revision;
     tr.appendChild(rev);
-    tr.appendChild(cellule(badge(v.statut)));
-    tr.appendChild(cellule(v.buildNumber != null ? "#" + v.buildNumber : "–", "mono"));
-    const dig = cellule(court(v.digestApprouve, 19), "mono");
+    tr.appendChild(cellule(v.buildNumber != null ? "#" + v.buildNumber : "–"));
+    const dig = cellule(v.digestApprouve ? v.digestApprouve.replace("sha256:", "").slice(0, 12) : "–", "code");
     if (v.digestApprouve) dig.title = v.digestApprouve;
     tr.appendChild(dig);
-    tr.appendChild(cellule(v.productLabel ? badge("LABEL") : "–"));
-    if (v.productLabel) tr.lastChild.firstChild.textContent = v.productLabel;
+    if (v.productLabel) {
+      const l = document.createElement("span");
+      l.className = "label-ok";
+      l.textContent = v.productLabel;
+      tr.appendChild(cellule(l));
+    } else {
+      tr.appendChild(cellule("–"));
+    }
     const a = ACTIONS[v.statut];
     if (a && !(v.statut === "READY" && v.productLabel)) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "petit secondaire";
+      b.className = "petit discret";
       b.textContent = a.libelle;
       b.addEventListener("click", () => ouvrirAction(v, a.action));
       tr.appendChild(cellule(b));
     } else {
-      tr.appendChild(cellule("–"));
+      tr.appendChild(cellule(""));
     }
     tbody.appendChild(tr);
   }
   idsConnus = new Set(versions.map((v) => v.id));
 }
 
-/* ---------- Bandeau d'accueil : compteurs et humeur du robot ---------- */
-function compter(el, cible) {
-  const depart = Number(el.textContent) || 0;
-  if (depart === cible) return;
-  const debut = performance.now();
-  const pas = (t) => {
-    const k = Math.min(1, (t - debut) / 600);
-    el.textContent = Math.round(depart + (cible - depart) * k);
-    if (k < 1) requestAnimationFrame(pas);
-  };
-  requestAnimationFrame(pas);
-}
-
-const PAROLES = {
-  VERIFYING: (v) => `${v.version} est en vérification par Jenkins…`,
-  TO_FIX: (v) => `${v.version} a échoué : il faut corriger puis soumettre une nouvelle version.`,
-  VERIFIED: (v) => `${v.version} a passé les contrôles. L'encadrant peut autoriser son image.`,
-  DEPLOYING: (v) => `${v.version} part en recette avec son digest approuvé.`,
-  READY: (v) => (v.productLabel ? `${v.version} porte le label « ${v.productLabel} ».` : `${v.version} est prête : elle attend son Product Label.`),
-  DEPLOY_FAILED: (v) => `La recette de ${v.version} a échoué : le label lui est refusé.`,
+const TYPES = {
+  COMMIT: "Commit", SOUMISSION: "Version déposée", BUILD_OK: "Build réussi", BUILD_ECHEC: "Build en échec",
+  APPROBATION: "Image autorisée", RECETTE_OK: "Recette réussie", RECETTE_ECHEC: "Recette en échec", LABEL: "Label attribué",
 };
-
-function mettreAJourAccueil(versions) {
-  compter($("#h-versions"), versions.length);
-  compter($("#h-ready"), versions.filter((v) => v.statut === "READY").length);
-  compter($("#h-labels"), versions.filter((v) => v.productLabel).length);
-  const robot = $("#robot");
-  const derniere = versions[versions.length - 1];
-  robot.classList.remove("ok", "ko", "attente");
-  if (!derniere) return;
-  robot.classList.add(
-    ["READY"].includes(derniere.statut) ? "ok" : ["TO_FIX", "DEPLOY_FAILED"].includes(derniere.statut) ? "ko" : "attente"
-  );
-  $("#bulle").textContent = PAROLES[derniere.statut](derniere);
-}
 
 async function chargerJournal() {
   const evenements = await api("/api/evenements");
@@ -136,11 +149,12 @@ async function chargerJournal() {
     const li = document.createElement("li");
     const t = document.createElement("time");
     t.dateTime = e.horodatage;
-    t.textContent = new Date(e.horodatage).toLocaleString("fr-FR");
+    t.textContent = new Date(e.horodatage).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" });
     const type = document.createElement("strong");
-    type.textContent = e.type;
+    type.className = "t-" + e.type;
+    type.textContent = TYPES[e.type] || e.type;
     const detail = document.createElement("span");
-    detail.textContent = `${e.version} (${court(e.revision, 8)})` + (e.build != null ? ` · build #${e.build}` : "") + ` · ${e.detail}`;
+    detail.textContent = `${e.version}, révision ${(e.revision || "").slice(0, 7)}` + (e.build != null ? `, build #${e.build}` : "") + (e.detail ? `. ${e.detail}` : "");
     li.append(t, type, detail);
     ul.appendChild(li);
   }
@@ -148,17 +162,16 @@ async function chargerJournal() {
 
 async function chargerMesures() {
   const m = await api("/api/metriques");
-  $("#k-livrees").textContent = m.livraisons;
   const moyenne = m.delais.length ? m.delais.reduce((s, d) => s + d.minutes, 0) / m.delais.length : null;
   $("#k-delai").textContent = moyenne == null ? "–" : `${moyenne.toFixed(0)} min`;
-  $("#k-freq").textContent = m.livraisons ? m.frequenceParJour.toFixed(2) : "–";
+  $("#k-freq").textContent = m.livraisons ? m.frequenceParJour.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "–";
   $("#k-exclues").textContent = m.exclues.length ? "Exclues du délai : " + m.exclues.join(", ") : "";
 }
 
 async function chargerService() {
   try {
     const r = await fetch("/version").then((x) => x.json());
-    $("#service").textContent = `commit ${court(r.commit, 8)} · build ${r.build}` + (r.delaiMs > 0 ? ` · variante dégradée +${r.delaiMs} ms` : "");
+    $("#service").textContent = `Service en ligne, commit ${(r.commit || "").slice(0, 7)}, build ${r.build}` + (r.delaiMs > 0 ? `, variante ralentie de ${r.delaiMs} ms` : "");
   } catch {
     $("#service").textContent = "Service : informations indisponibles";
   }
@@ -168,7 +181,7 @@ async function toutCharger() {
   try {
     await Promise.all([chargerVersions(), chargerJournal(), chargerMesures()]);
   } catch (e) {
-    $("#err-depot").textContent = e.message;
+    $("#service").textContent = "Service injoignable : " + e.message;
   }
 }
 
@@ -189,6 +202,7 @@ $("#form-depot").addEventListener("submit", async (ev) => {
     f.version.value = "";
     f.revision.value = "";
     f.commitLe.value = "";
+    $("#dialogue-depot").close();
     await toutCharger();
   } catch (e) {
     err.textContent = e.message;
@@ -216,7 +230,7 @@ const DIALOGUES = {
     verifier: (f) => (f.buildNumber.value ? null : [f.buildNumber, "Indique le numéro de build Jenkins."]),
   },
   approbation: {
-    titre: "Autoriser l'image attestée",
+    titre: "Autoriser l'image",
     aide: "Colle le digest relevé dans le registre (provenance.json du build validé).",
     champs: () => [{ nom: "digest", libelle: "Digest approuvé", placeholder: "sha256:…", mono: true }],
     corps: (f) => ({ digest: f.digest.value.trim() }),
@@ -259,7 +273,7 @@ function ouvrirAction(version, action) {
     if (c.placeholder) input.placeholder = c.placeholder;
     if (c.valeur) input.value = c.valeur;
     if (c.coche) input.checked = true;
-    if (c.mono) input.className = "mono";
+    if (c.mono) input.className = "code";
     input.spellcheck = false;
     const label = document.createElement("label");
     if (c.type === "checkbox") {
@@ -274,7 +288,12 @@ function ouvrirAction(version, action) {
   zone.querySelector("input").focus();
 }
 
-$("#d-annuler").addEventListener("click", () => $("#dialogue").close());
+for (const b of document.querySelectorAll("[data-fermer]")) b.addEventListener("click", () => b.closest("dialog").close());
+$("#ouvrir-depot").addEventListener("click", () => {
+  $("#err-depot").textContent = "";
+  $("#dialogue-depot").showModal();
+  $("#form-depot").version.focus();
+});
 
 $("#form-action").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -295,59 +314,6 @@ $("#form-action").addEventListener("submit", async (ev) => {
 
 $("#rafraichir").addEventListener("click", toutCharger);
 
-/* ---------- Particules du fond ---------- */
-function particules() {
-  const canvas = $("#particules");
-  if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const ctx = canvas.getContext("2d");
-  let points = [];
-  const taille = () => {
-    canvas.width = innerWidth;
-    canvas.height = innerHeight;
-    points = Array.from({ length: Math.round((innerWidth * innerHeight) / 26000) }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
-    }));
-  };
-  const dessiner = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const p of points) {
-      p.x = (p.x + p.vx + canvas.width) % canvas.width;
-      p.y = (p.y + p.vy + canvas.height) % canvas.height;
-      ctx.fillStyle = "rgba(56,225,255,0.55)";
-      ctx.fillRect(p.x, p.y, 1.6, 1.6);
-    }
-    for (let i = 0; i < points.length; i++) {
-      for (let j = i + 1; j < points.length; j++) {
-        const dx = points[i].x - points[j].x, dy = points[i].y - points[j].y;
-        const d = dx * dx + dy * dy;
-        if (d < 12000) {
-          ctx.strokeStyle = `rgba(139,92,255,${0.18 * (1 - d / 12000)})`;
-          ctx.beginPath();
-          ctx.moveTo(points[i].x, points[i].y);
-          ctx.lineTo(points[j].x, points[j].y);
-          ctx.stroke();
-        }
-      }
-    }
-    requestAnimationFrame(dessiner);
-  };
-  addEventListener("resize", taille);
-  taille();
-  dessiner();
-}
-
-/* ---------- Apparition des cartes au défilement ---------- */
-function reveler() {
-  const cibles = document.querySelectorAll("main > section, main > .grille > section");
-  const obs = new IntersectionObserver((entrees) => {
-    for (const e of entrees) if (e.isIntersecting) { e.target.classList.add("visible"); obs.unobserve(e.target); }
-  }, { threshold: 0.1 });
-  for (const c of cibles) { c.classList.add("revele"); obs.observe(c); }
-}
-
-particules();
-reveler();
 chargerService();
 toutCharger();
 setInterval(toutCharger, 10000);

@@ -4,135 +4,97 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code 212 Projets · Suivi des versions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<canvas id="particules" aria-hidden="true"></canvas>
-<header class="entete">
-  <div class="marque">
-    <span class="logo" aria-hidden="true">&lt;212&gt;</span>
-    <span class="nom">Code 212 Projets</span>
-  </div>
-  <div class="service" id="service" aria-live="polite">Service : chargement…</div>
+<header class="barre">
+  <a class="marque" href="/" aria-label="Code 212 Projets, accueil">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="5" y="9" width="22" height="17" rx="5"/>
+      <circle cx="12" cy="17.5" r="2.2"/><circle cx="20" cy="17.5" r="2.2"/>
+      <path d="M16 9V5"/><circle cx="16" cy="4" r="1.6"/>
+    </svg>
+    <span>Code 212 <b>Projets</b></span>
+  </a>
+  <p class="service" id="service" aria-live="polite">Connexion au service…</p>
 </header>
 
-<section class="hero" aria-labelledby="titre-hero">
-  <div class="hero-texte">
-    <p class="surtitre">Centre Code 212 · Plateforme de suivi</p>
-    <h1 id="titre-hero">Du commit Git<br><span class="degrade">au Product Label</span></h1>
-    <p class="accroche">Chaque version soumise est reliée à son SHA, au résultat Jenkins, à l'image réellement
-      déployée par son digest et au label attribué. Rien n'avance sans preuve.</p>
-    <div class="hero-chiffres">
-      <div><span class="valeur" id="h-versions">0</span><span class="libelle">versions suivies</span></div>
-      <div><span class="valeur" id="h-ready">0</span><span class="libelle">prêtes en recette</span></div>
-      <div><span class="valeur" id="h-labels">0</span><span class="libelle">Product Labels</span></div>
-    </div>
-  </div>
-  <div class="robot-zone" aria-hidden="true">
-    <svg class="robot" id="robot" viewBox="0 0 220 260" role="img">
-      <defs>
-        <linearGradient id="g-corps" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#2b3a67"/><stop offset="1" stop-color="#18213f"/>
-        </linearGradient>
-        <linearGradient id="g-ecran" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0b1430"/><stop offset="1" stop-color="#101d45"/>
-        </linearGradient>
-      </defs>
-      <ellipse class="ombre" cx="110" cy="248" rx="58" ry="8"/>
-      <g class="robot-corps">
-        <line x1="110" y1="18" x2="110" y2="44" class="antenne"/>
-        <circle cx="110" cy="14" r="7" class="antenne-bout"/>
-        <rect x="46" y="42" width="128" height="96" rx="30" fill="url(#g-corps)" class="trait"/>
-        <rect x="62" y="58" width="96" height="60" rx="18" fill="url(#g-ecran)" class="trait-fin"/>
-        <g class="yeux">
-          <rect x="80" y="76" width="18" height="22" rx="9" class="oeil"/>
-          <rect x="122" y="76" width="18" height="22" rx="9" class="oeil"/>
-        </g>
-        <path d="M96 108 Q110 116 124 108" class="bouche"/>
-        <rect x="70" y="146" width="80" height="70" rx="20" fill="url(#g-corps)" class="trait"/>
-        <rect x="88" y="162" width="44" height="12" rx="6" class="voyant"/>
-        <circle cx="96" cy="194" r="5" class="bouton"/><circle cx="110" cy="194" r="5" class="bouton b2"/><circle cx="124" cy="194" r="5" class="bouton b3"/>
-        <g class="bras-gauche"><rect x="40" y="152" width="24" height="56" rx="12" fill="url(#g-corps)" class="trait"/></g>
-        <g class="bras-droit"><rect x="156" y="152" width="24" height="56" rx="12" fill="url(#g-corps)" class="trait"/></g>
-        <rect x="84" y="214" width="18" height="24" rx="8" fill="url(#g-corps)" class="trait"/>
-        <rect x="118" y="214" width="18" height="24" rx="8" fill="url(#g-corps)" class="trait"/>
-      </g>
-    </svg>
-    <p class="bulle" id="bulle" aria-live="polite">Bonjour ! Dépose une version pour commencer.</p>
-  </div>
-</section>
-
 <main>
-  <section class="flux" aria-label="Parcours d'une version">
-    <ol>
-      <li><span class="etat VERIFYING">VERIFYING</span><small>Version déposée avec son SHA</small></li>
-      <li><span class="etat VERIFIED">VERIFIED</span><small>Jenkins : contrôles passés</small><span class="alt"><span class="etat TO_FIX">TO_FIX</span> si échec</span></li>
-      <li><span class="etat DEPLOYING">DEPLOYING</span><small>Encadrant : image attestée autorisée</small></li>
-      <li><span class="etat READY">READY</span><small>Recette : digest et /health vérifiés</small><span class="alt"><span class="etat DEPLOY_FAILED">DEPLOY_FAILED</span> si échec</span></li>
-      <li><span class="etat LABEL">LABEL</span><small>Validateur : Product Label</small></li>
-    </ol>
+  <section class="intro" aria-labelledby="titre">
+    <div>
+      <h1 id="titre">Suivi des versions</h1>
+      <p class="chapeau">Chaque version déposée avance seulement avec une preuve : le résultat Jenkins de son commit,
+        l'image autorisée par son digest, la recette, puis le Product Label.</p>
+    </div>
+    <button type="button" class="principal" id="ouvrir-depot">Déposer une version</button>
   </section>
 
-  <div class="grille">
-    <section class="carte" aria-labelledby="t-depot">
-      <h2 id="t-depot">Déposer une version</h2>
-      <form id="form-depot" novalidate>
-        <label>Projet<input name="projet" value="code212-projets" required></label>
-        <label>Version<input name="version" placeholder="V1" required></label>
-        <label>SHA du commit<input name="revision" placeholder="git rev-parse HEAD" required pattern="[0-9a-f]{7,40}" spellcheck="false"></label>
-        <label>Heure du commit <span class="facultatif">(facultatif, ISO 8601)</span><input name="commitLe" placeholder="2026-12-26T10:15:00Z"></label>
-        <button type="submit">Soumettre</button>
-        <p class="erreur" id="err-depot" role="alert"></p>
-      </form>
-    </section>
+  <dl class="chiffres" aria-label="Mesures de livraison">
+    <div><dt>Versions suivies</dt><dd id="h-versions">0</dd></div>
+    <div><dt>Prêtes en recette</dt><dd id="h-ready">0</dd></div>
+    <div><dt>Délai moyen commit → recette</dt><dd id="k-delai">–</dd></div>
+    <div><dt>Livraisons par jour</dt><dd id="k-freq">–</dd></div>
+  </dl>
+  <p class="note" id="k-exclues"></p>
 
-    <section class="carte" aria-labelledby="t-mesures">
-      <h2 id="t-mesures">Mesures de livraison</h2>
-      <div class="kpis">
-        <div><span class="valeur" id="k-livrees">–</span><span class="libelle">versions livrées</span></div>
-        <div><span class="valeur" id="k-delai">–</span><span class="libelle">délai moyen commit → recette</span></div>
-        <div><span class="valeur" id="k-freq">–</span><span class="libelle">livraisons par jour</span></div>
-      </div>
-      <p class="note" id="k-exclues"></p>
-      <a class="lien" href="/api/evenements.csv" download="evenements.csv">Exporter les événements (CSV)</a>
-    </section>
-  </div>
-
-  <section class="carte" aria-labelledby="t-versions">
-    <div class="titre-ligne">
+  <section class="bloc" aria-labelledby="t-versions">
+    <div class="bloc-tete">
       <h2 id="t-versions">Versions soumises</h2>
-      <button class="secondaire" id="rafraichir" type="button">Rafraîchir</button>
+      <div class="outils">
+        <a class="lien" href="/api/evenements.csv" download="evenements.csv">Exporter les événements (CSV)</a>
+        <button class="discret" id="rafraichir" type="button">Actualiser</button>
+      </div>
     </div>
-    <div class="table-defile">
+    <div class="defile">
       <table>
         <thead>
-          <tr><th>Version</th><th>Projet</th><th>Révision</th><th>État</th><th>Build</th><th>Digest approuvé</th><th>Product Label</th><th>Action</th></tr>
+          <tr><th scope="col">Version</th><th scope="col">Parcours</th><th scope="col">État</th><th scope="col">Révision</th><th scope="col">Build</th><th scope="col">Digest autorisé</th><th scope="col">Label</th><th scope="col"><span class="sr">Action</span></th></tr>
         </thead>
-        <tbody id="versions"><tr><td colspan="8" class="vide">Aucune version soumise.</td></tr></tbody>
+        <tbody id="versions"><tr><td colspan="8" class="vide">Aucune version pour l'instant. Déposez la première avec le SHA de son commit.</td></tr></tbody>
       </table>
     </div>
+    <p class="legende">Parcours : déposée, vérifiée par Jenkins, image autorisée, recette, label. Un point rouge marque l'étape qui a échoué.</p>
   </section>
 
-  <section class="carte" aria-labelledby="t-journal">
-    <h2 id="t-journal">Journal des événements</h2>
-    <ul class="journal" id="journal"><li class="vide">Aucun événement.</li></ul>
+  <section class="bloc" aria-labelledby="t-journal">
+    <div class="bloc-tete"><h2 id="t-journal">Journal</h2></div>
+    <ol class="journal" id="journal"><li class="vide">Le journal se remplit dès le premier dépôt.</li></ol>
   </section>
 </main>
 
+<dialog id="dialogue-depot" aria-labelledby="t-depot">
+  <form id="form-depot" novalidate>
+    <h2 id="t-depot">Déposer une version</h2>
+    <p class="note">Le SHA doit être celui du commit poussé : Jenkins publiera ses résultats sur cette révision.</p>
+    <label>Projet<input name="projet" value="code212-projets" required></label>
+    <label>Version<input name="version" placeholder="V1" required></label>
+    <label>SHA du commit<input name="revision" class="code" placeholder="résultat de git rev-parse HEAD" required spellcheck="false" autocomplete="off"></label>
+    <label>Heure du commit, facultatif<input name="commitLe" class="code" placeholder="2026-12-26T10:15:00Z" spellcheck="false"></label>
+    <p class="erreur" id="err-depot" role="alert"></p>
+    <div class="boutons">
+      <button type="button" class="discret" data-fermer>Annuler</button>
+      <button type="submit" class="principal">Déposer</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dialogue" aria-labelledby="d-titre">
-  <form method="dialog" id="form-action" novalidate>
+  <form id="form-action" novalidate>
     <h2 id="d-titre"></h2>
     <p class="note" id="d-aide"></p>
     <div id="d-champs"></div>
     <p class="erreur" id="err-action" role="alert"></p>
     <div class="boutons">
-      <button type="button" class="secondaire" id="d-annuler">Annuler</button>
-      <button type="submit" id="d-valider">Valider</button>
+      <button type="button" class="discret" data-fermer>Annuler</button>
+      <button type="submit" class="principal" id="d-valider">Enregistrer</button>
     </div>
   </form>
 </dialog>
 
-<footer>ENSA Marrakech · Centre Code 212 · Projet de classe 02</footer>
+<footer>ENSA Marrakech, centre Code 212. Projet de classe 02, qualité logicielle.</footer>
 <script src="/app.js"></script>
 </body>
 </html>
