@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versions · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+.filtre{padding:10px 16px;border-radius:999px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;border:1px solid rgba(120,150,255,.25);background:transparent;color:#c4cdf0}
+.filtre[aria-pressed="true"]{border-color:#38e1ff;background:rgba(56,225,255,.14);color:#fff}
+#lignes tr{border-top:1px solid rgba(120,150,255,.12)}
+#lignes td{padding:16px 20px}
+@media (max-width:900px){#depot{grid-template-columns:1fr!important}}
+@media (max-width:760px){#lignes .vide{text-align:left}}
+</style>
+</head>
+<body class="fond-app">
+<main class="contenu">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
+    <div>
+      <h1 class="titre">Versions</h1>
+      <p class="sous-titre">Toutes les versions déposées, de la plus récente à la plus ancienne. La liste se met à jour toute seule.</p>
+    </div>
+    <button type="button" class="bouton" id="ouvrir" hidden aria-expanded="false" aria-controls="depot">Déposer une version</button>
+  </div>
+
+  <form id="depot" hidden novalidate style="margin-top:24px;padding:24px;border-radius:16px;background:rgba(20,30,66,.8);border:1px solid rgba(56,225,255,.35);display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:end">
+    <label class="champ">Projet<input name="projet" value="code212-projets" required maxlength="120" pattern="[a-z0-9][a-z0-9._\-]{0,119}"></label>
+    <label class="champ">Version<input name="version" placeholder="V4" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,39}"></label>
+    <label class="champ">SHA complet du commit<input name="revision" class="mono" placeholder="git rev-parse HEAD (40 caractères)" required pattern="[0-9a-f]{40}" minlength="40" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    <label class="champ" style="grid-column:1 / span 2">Heure du commit <span style="color:#9aa6d1;font-weight:400">(facultatif : sert au délai commit → recette, voir <span class="mono">git log -1 --format=%cI</span>)</span><input type="datetime-local" name="commitLe" step="1"></label>
+    <div style="display:flex;gap:10px"><button type="button" class="bouton secondaire" id="annuler">Annuler</button><button type="submit" class="bouton vert">Déposer</button></div>
+    <p class="message erreur" id="erreurDepot" role="alert" hidden style="grid-column:1 / -1"></p>
+  </form>
+  <p class="message ok" id="okDepot" role="status" hidden style="margin-top:16px"></p>
+
+  <div role="group" aria-label="Filtrer par état" id="filtres" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:28px"></div>
+
+  <div style="margin-top:18px;border-radius:16px;overflow:hidden;border:1px solid rgba(120,150,255,.18);background:rgba(20,30,66,.62)">
+    <div style="overflow-x:auto;position:relative">
+      <table style="width:100%;min-width:680px;border-collapse:collapse;font-size:14px">
+        <thead><tr style="color:#9aa6d1;text-align:left">
+          <th style="padding:14px 20px;font-weight:500">Version</th><th style="padding:14px 20px;font-weight:500">État</th><th style="padding:14px 20px;font-weight:500">Révision</th><th style="padding:14px 20px;font-weight:500">Build</th><th style="padding:14px 20px;font-weight:500">Label</th><th style="padding:14px 20px;font-weight:500">Déposée le</th><th style="padding:14px 20px"><span class="visuellement-cache">Détail</span></th>
+        </tr></thead>
+        <tbody id="lignes"><tr><td colspan="7" class="vide">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script src="/commun.js"></script>
+<script>
+(async () => {
+  const moi = await monterEntete("versions");
+  const GROUPES = {
+    "Toutes": () => true,
+    "En cours": (s) => ["VERIFYING", "VERIFIED", "DEPLOYING"].includes(s.statut),
+    "Prêtes": (s) => s.statut === "READY",
+    "En échec": (s) => ["TO_FIX", "DEPLOY_FAILED"].includes(s.statut),
+  };
+  let filtre = "Toutes", liste = [];
+  const boutons = Object.keys(GROUPES).map((nom) => el("button", { type: "button", class: "filtre", "aria-pressed": String(nom === filtre),
+    onclick: () => { filtre = nom; boutons.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === nom))); afficher(); } }, nom));
+  $("#filtres").append(...boutons);
+
+  function afficher() {
+    const tbody = $("#lignes");
+    const lignes = [...liste].sort((a, b) => b.id - a.id).filter(GROUPES[filtre]);
+    tbody.replaceChildren(...(lignes.length ? lignes.map((s) => el("tr", {}, [
+      el("td", { style: "font:700 16px 'Space Grotesk',system-ui,sans-serif" }, s.version),
+      el("td", {}, etat(s.statut)),
+      el("td", { class: "mono", style: "color:#c4cdf0", title: s.revision }, court(s.revision)),
+      el("td", {}, s.buildNumber ? "#" + s.buildNumber : "–"),
+      el("td", { style: "color:#3ef0a1;font-weight:600" }, s.productLabel || "–"),
+      el("td", { style: "color:#9aa6d1" }, dateCourte(s.soumiseLe)),
+      el("td", { style: "text-align:right" }, el("a", { href: "/version.html?id=" + s.id, style: "font-weight:600" }, "Voir le détail")),
+    ])) : [el("tr", {}, el("td", { colspan: 7, class: "vide" }, liste.length ? "Aucune version dans ce filtre." : "Aucune version déposée pour l'instant."))]));
+  }
+
+  async function charger() {
+    try { liste = await api("/api/soumissions"); afficher(); } catch (e) { /* nouvel essai au prochain tour */ }
+  }
+  await charger();
+  setInterval(charger, 10000);
+
+  // Dépôt : réservé aux équipes (le serveur répond 403 à tout autre rôle)
+  const demande = new URLSearchParams(location.search);
+  if (moi.role !== "EQUIPE") {
+    if (demande.has("depot")) { const info = $("#okDepot"); info.textContent = "Le dépôt d'une version est réservé aux comptes équipe (@uca.ac.ma)."; info.hidden = false; }
+    return;
+  }
+  const form = $("#depot"), ouvrir = $("#ouvrir");
+  ouvrir.hidden = false;
+  const basculer = (ouvert) => { form.hidden = !ouvert; ouvrir.setAttribute("aria-expanded", String(ouvert)); if (ouvert) form.elements.version.focus(); };
+  ouvrir.addEventListener("click", () => basculer(form.hidden));
+  $("#annuler").addEventListener("click", () => basculer(false));
+  // Lien préparé par le script de démonstration : ?depot=1&version=V2&revision=<sha>&commitLe=<iso>
+  const versLocal = (iso) => { const d = new Date(iso); if (isNaN(d)) return ""; const z = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()); };
+  for (const champ of ["projet", "version", "revision"]) if (demande.get(champ)) form.elements[champ].value = demande.get(champ);
+  if (demande.get("commitLe")) form.elements.commitLe.value = versLocal(demande.get("commitLe"));
+  if (location.hash === "#deposer" || demande.has("depot")) basculer(true);
+  const REGLES = [["projet", "Projet : minuscules, chiffres, point, tiret ou souligné."], ["version", "Version : lettres, chiffres, point, tiret ou souligné, par exemple V4."],
+    ["revision", "SHA : les 40 caractères hexadécimaux de git rev-parse HEAD."]];
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const erreur = $("#erreurDepot");
+    erreur.hidden = true;
+    form.elements.revision.value = form.elements.revision.value.trim().toLowerCase();
+    const fautif = REGLES.find(([champ]) => !form.elements[champ].value.trim() || !form.elements[champ].checkValidity());
+    if (fautif) { erreur.textContent = fautif[1]; erreur.hidden = false; form.elements[fautif[0]].focus(); return; }
+    const corps = { projet: form.elements.projet.value.trim(), version: form.elements.version.value.trim(), revision: form.elements.revision.value };
+    if (form.elements.commitLe.value) corps.commitLe = new Date(form.elements.commitLe.value).toISOString();
+    try {
+      const s = await poster("/api/soumissions", corps);
+      basculer(false);
+      form.elements.version.value = ""; form.elements.revision.value = ""; form.elements.commitLe.value = "";
+      if (demande.has("depot")) history.replaceState(null, "", "/versions.html");
+      const ok = $("#okDepot");
+      ok.textContent = s.version + " déposée (" + court(s.revision) + "). Jenkins la vérifiera au prochain build de ce commit.";
+      ok.hidden = false;
+      await charger();
+    } catch (err) {
+      erreur.textContent = err.message;
+      erreur.hidden = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

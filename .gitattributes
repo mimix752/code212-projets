@@ -4,3 +4,5 @@ Jenkinsfile text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
 *.bat text eol=crlf
+# three.js est copié tel quel pour que le site marche sans internet : GitHub ne le compte pas dans les langages du dépôt
+src/main/resources/web/vendor/** linguist-vendored

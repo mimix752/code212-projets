@@ -1,138 +1,431 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code 212 Projets · Suivi des versions</title>
-<link rel="stylesheet" href="/style.css">
+<title>Code 212 Projets · du commit Git au Product Label</title>
+<meta name="description" content="Plateforme de suivi des projets du centre Code 212 (ENSA Marrakech) : du commit Git au Product Label.">
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+a{color:#38e1ff;text-decoration:none}a:hover{color:#9ef0ff}
+@keyframes plane{50%{transform:translateY(-14px)}}
+@keyframes flamme{0%,100%{transform:scaleY(1);opacity:.95}50%{transform:scaleY(.7);opacity:.7}}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 rgba(56,225,255,.0)}50%{box-shadow:0 0 0 8px rgba(56,225,255,.18)}}
+@media (prefers-reduced-motion: reduce){.anim{animation:none!important}}
+@keyframes ro-plane{50%{transform:translateY(-16px)}}
+@keyframes ro-tourne{to{transform:rotate(360deg)}}
+@keyframes ro-halo{50%{opacity:.5;transform:scaleX(.85)}}
+@keyframes ro-cligne{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes ro-aileG{50%{transform:rotate(-18deg)}}
+@keyframes ro-aileD{50%{transform:rotate(18deg)}}
+@media (prefers-reduced-motion: reduce){.ro-anim{animation:none!important}}
+.et .et-texte,.et .et-illus{opacity:.4;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.et.on .et-texte,.et.on .et-illus{opacity:1;transform:none}
+.et.on .et-num{background:linear-gradient(135deg,#ff3fa4,#8b5cf6)!important;color:#ffffff!important;border-color:transparent!important;box-shadow:0 0 22px rgba(56,225,255,.5)}
+.et.on .et-illus{border-color:rgba(139,92,246,.6)!important;box-shadow:0 18px 40px rgba(76,29,149,.25)}
+@keyframes et-tape{0%,10%{width:0}60%,100%{width:15ch}}
+@keyframes et-curseur{50%{opacity:0}}
+@keyframes et-presse{0%,62%,72%,100%{transform:scale(1)}67%{transform:scale(.92)}}
+@keyframes et-envol{0%,68%{opacity:0;transform:translateY(10px)}76%,100%{opacity:1;transform:none}}
+@keyframes et-barre{0%{width:0}70%,100%{width:100%}}
+@keyframes et-coche{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:none}}
+@keyframes et-tampon{0%,30%{opacity:0;transform:scale(2.2) rotate(-24deg)}45%{opacity:1;transform:scale(.92) rotate(-8deg)}52%,100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+@keyframes et-pouls{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes et-egal{0%,40%{opacity:0}60%,100%{opacity:1}}
+@keyframes et-brille{0%,40%{left:-60%}80%,100%{left:130%}}
+@keyframes et-conf{0%{transform:translateY(-20px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(150px) rotate(540deg);opacity:0}}
+.et.on .tape{animation:et-tape 4s steps(15) infinite}
+.et.on .curseur{animation:et-curseur .8s step-end infinite}
+.et.on .presse{animation:et-presse 4s infinite}
+.et.on .envol{animation:et-envol 4s infinite}
+.et.on .barre{animation:et-barre 3.5s ease-out infinite}
+.et.on .coche{animation:et-coche .5s ease-out both}
+.et.on .c2{animation-delay:.5s}.et.on .c3{animation-delay:1s}.et.on .c4{animation-delay:1.5s}
+.et.on .tampon{animation:et-tampon 3.6s ease-out infinite}
+.et.on .pouls{animation:et-pouls 2.4s linear infinite}
+.et.on .egal{animation:et-egal 2.4s infinite}
+.et.on .brille{animation:et-brille 2.6s ease-in-out infinite}
+.et.on .conf{animation:et-conf 2.6s ease-in infinite}
+.et.on .f2{animation-delay:.6s}.et.on .f3{animation-delay:1.2s}.et.on .f4{animation-delay:1.8s}
+@media (prefers-reduced-motion: reduce){.et .et-texte,.et .et-illus{opacity:1;transform:none;transition:none}.et.on *{animation:none!important}}
+
+.clair-bulle{position:absolute;border-radius:50%;filter:blur(8px);will-change:transform}
+@keyframes clair-a{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(220px,140px) scale(1.15)}}
+@keyframes clair-b{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-260px,180px) scale(.9)}}
+@keyframes clair-c{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(180px,-200px) scale(.9)}}
+@keyframes clair-points{from{background-position:0 0}to{background-position:280px 280px}}
+@media (prefers-reduced-motion: reduce){.clair-bulle,[style*="clair-points"]{animation:none!important}}
+/* Voyage 3D (voyage-3d.js) : une étape par écran, scène épinglée pendant le défilement */
+#page{overflow-x:clip}
+.v3-lecteurs{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.v3-scene{position:relative;height:600vh;width:100vw;margin:24px 0 0 calc(50% - 50vw)}
+.v3-collant{position:sticky;top:0;height:100vh;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent)}
+.v3-toile{position:absolute;inset:0;width:100%;height:100%;display:block}
+.v3-texte{position:absolute;left:max(48px,calc(50vw - 560px));top:56%;width:min(420px,30vw);color:#15163a;will-change:opacity,transform}
+.v3-num{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#ff3fa4,#8b5cf6);box-shadow:0 0 22px rgba(56,225,255,.5)}
+.v3-texte h3{margin:18px 0 0;font:700 40px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.8px}
+.v3-texte p{margin:12px 0 0;color:#4a4f7c;font-size:17px;line-height:1.65}
+.v3-carte{position:absolute;right:max(48px,calc(50vw - 560px));top:54%;width:min(400px,29vw);will-change:opacity,transform}
+.v3-carte .et-illus{border-color:rgba(56,225,255,.7)!important;box-shadow:0 0 0 1px rgba(56,225,255,.35),0 0 60px rgba(56,225,255,.3),0 30px 60px rgba(40,20,110,.35)!important;backdrop-filter:blur(12px)}
+/* Téléphone */
+@media (max-width:760px){
+  #page{overflow-x:hidden}
+  #page header{padding:16px 18px!important}
+  #page header nav{display:none!important}
+  #page h1{font-size:40px!important;letter-spacing:-.5px!important}
+  #page h2{font-size:30px!important}
+  #page main{padding:0 16px 56px!important}
+  li.et{grid-template-columns:48px minmax(0,1fr)!important;gap:16px!important}
+  li.et .et-illus{grid-column:2}
+  #parcours [style*="left:31px"]{left:23px!important}
+  #chiffres [style*="repeat(2"],#chantiers [style*="repeat(3"]{grid-template-columns:1fr!important}
+  #chiffres [style*="200px minmax(0,1fr) 90px"]{grid-template-columns:minmax(0,1fr) auto!important}
+  #chiffres [style*="200px minmax(0,1fr) 90px"] > span:nth-child(3n+1){grid-column:1 / -1}
+}
+</style>
 </head>
 <body>
-<canvas id="particules" aria-hidden="true"></canvas>
-<header class="entete">
-  <div class="marque">
-    <span class="logo" aria-hidden="true">&lt;212&gt;</span>
-    <span class="nom">Code 212 Projets</span>
-  </div>
-  <div class="service" id="service" aria-live="polite">Service : chargement…</div>
-</header>
-
-<section class="hero" aria-labelledby="titre-hero">
-  <div class="hero-texte">
-    <p class="surtitre">Centre Code 212 · Plateforme de suivi</p>
-    <h1 id="titre-hero">Du commit Git<br><span class="degrade">au Product Label</span></h1>
-    <p class="accroche">Chaque version soumise est reliée à son SHA, au résultat Jenkins, à l'image réellement
-      déployée par son digest et au label attribué. Rien n'avance sans preuve.</p>
-    <div class="hero-chiffres">
-      <div><span class="valeur" id="h-versions">0</span><span class="libelle">versions suivies</span></div>
-      <div><span class="valeur" id="h-ready">0</span><span class="libelle">prêtes en recette</span></div>
-      <div><span class="valeur" id="h-labels">0</span><span class="libelle">Product Labels</span></div>
+<div id="page">
+<div style="position:relative;min-height:4490px;font-family:Inter,sans-serif;color:#e8ecff;background:#070b1d">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:0">
+    <div style="position:sticky;top:0;height:100vh;max-height:1000px;overflow:hidden">
+      <div data-style="fondBase"></div>
+      <div data-style="orbeA"></div>
+      <div data-style="orbeB"></div>
+      <div data-style="etoiles"></div>
+      <div data-style="grille"></div>
     </div>
   </div>
-  <div class="robot-zone" aria-hidden="true">
-    <svg class="robot" id="robot" viewBox="0 0 220 260" role="img">
-      <defs>
-        <linearGradient id="g-corps" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#2b3a67"/><stop offset="1" stop-color="#18213f"/>
-        </linearGradient>
-        <linearGradient id="g-ecran" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0b1430"/><stop offset="1" stop-color="#101d45"/>
-        </linearGradient>
-      </defs>
-      <ellipse class="ombre" cx="110" cy="248" rx="58" ry="8"/>
-      <g class="robot-corps">
-        <line x1="110" y1="18" x2="110" y2="44" class="antenne"/>
-        <circle cx="110" cy="14" r="7" class="antenne-bout"/>
-        <rect x="46" y="42" width="128" height="96" rx="30" fill="url(#g-corps)" class="trait"/>
-        <rect x="62" y="58" width="96" height="60" rx="18" fill="url(#g-ecran)" class="trait-fin"/>
-        <g class="yeux">
-          <rect x="80" y="76" width="18" height="22" rx="9" class="oeil"/>
-          <rect x="122" y="76" width="18" height="22" rx="9" class="oeil"/>
-        </g>
-        <path d="M96 108 Q110 116 124 108" class="bouche"/>
-        <rect x="70" y="146" width="80" height="70" rx="20" fill="url(#g-corps)" class="trait"/>
-        <rect x="88" y="162" width="44" height="12" rx="6" class="voyant"/>
-        <circle cx="96" cy="194" r="5" class="bouton"/><circle cx="110" cy="194" r="5" class="bouton b2"/><circle cx="124" cy="194" r="5" class="bouton b3"/>
-        <g class="bras-gauche"><rect x="40" y="152" width="24" height="56" rx="12" fill="url(#g-corps)" class="trait"/></g>
-        <g class="bras-droit"><rect x="156" y="152" width="24" height="56" rx="12" fill="url(#g-corps)" class="trait"/></g>
-        <rect x="84" y="214" width="18" height="24" rx="8" fill="url(#g-corps)" class="trait"/>
-        <rect x="118" y="214" width="18" height="24" rx="8" fill="url(#g-corps)" class="trait"/>
-      </g>
-    </svg>
-    <p class="bulle" id="bulle" aria-live="polite">Bonjour ! Dépose une version pour commencer.</p>
-  </div>
-</section>
 
-<main>
-  <section class="flux" aria-label="Parcours d'une version">
-    <ol>
-      <li><span class="etat VERIFYING">VERIFYING</span><small>Version déposée avec son SHA</small></li>
-      <li><span class="etat VERIFIED">VERIFIED</span><small>Jenkins : contrôles passés</small><span class="alt"><span class="etat TO_FIX">TO_FIX</span> si échec</span></li>
-      <li><span class="etat DEPLOYING">DEPLOYING</span><small>Encadrant : image attestée autorisée</small></li>
-      <li><span class="etat READY">READY</span><small>Recette : digest et /health vérifiés</small><span class="alt"><span class="etat DEPLOY_FAILED">DEPLOY_FAILED</span> si échec</span></li>
-      <li><span class="etat LABEL">LABEL</span><small>Validateur : Product Label</small></li>
-    </ol>
-  </section>
+  <header style="position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:18px 48px">
+    <a href="/" style="display:flex;align-items:center"><img src="/img/logo-code212.png" alt="Code 212" style="height:28px;width:auto;display:block"></a>
+    <nav aria-label="Sections" style="display:flex;flex-wrap:wrap;gap:4px">
+      <a href="#parcours" style="padding:10px 14px;color:#c4cdf0">Le parcours</a>
+      <a href="#chantiers" style="padding:10px 14px;color:#c4cdf0">Ce qui est vérifié</a>
+      <a href="#chiffres" style="padding:10px 14px;color:#c4cdf0">Résultats</a>
+    </nav>
+    <a href="/connexion.html" style="padding:11px 20px;border-radius:999px;border:1px solid rgba(56,225,255,.5);font-weight:600">Se connecter</a>
+  </header>
 
-  <div class="grille">
-    <section class="carte" aria-labelledby="t-depot">
-      <h2 id="t-depot">Déposer une version</h2>
-      <form id="form-depot" novalidate>
-        <label>Projet<input name="projet" value="code212-projets" required></label>
-        <label>Version<input name="version" placeholder="V1" required></label>
-        <label>SHA du commit<input name="revision" placeholder="git rev-parse HEAD" required pattern="[0-9a-f]{7,40}" spellcheck="false"></label>
-        <label>Heure du commit <span class="facultatif">(facultatif, ISO 8601)</span><input name="commitLe" placeholder="2026-12-26T10:15:00Z"></label>
-        <button type="submit">Soumettre</button>
-        <p class="erreur" id="err-depot" role="alert"></p>
-      </form>
-    </section>
-
-    <section class="carte" aria-labelledby="t-mesures">
-      <h2 id="t-mesures">Mesures de livraison</h2>
-      <div class="kpis">
-        <div><span class="valeur" id="k-livrees">–</span><span class="libelle">versions livrées</span></div>
-        <div><span class="valeur" id="k-delai">–</span><span class="libelle">délai moyen commit → recette</span></div>
-        <div><span class="valeur" id="k-freq">–</span><span class="libelle">livraisons par jour</span></div>
+  <main style="position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 24px 72px">
+    <section data-ref="refS0" style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:64px 0 40px">
+      <div style="flex:1 1 560px;min-width:0">
+        <p style="margin:0 0 14px;display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(169,139,255,.14);color:#cdbcff;font-size:14px;font-weight:600">Plateforme de suivi des projets du centre Code 212</p>
+        <h1 style="margin:0;font:700 68px/1.02 'Space Grotesk',system-ui,sans-serif;letter-spacing:-1.5px;max-width:640px">Chaque version prouve qu'elle mérite son label.</h1>
+        <p style="margin:22px 0 0;max-width:560px;color:#b6c0e6;font-size:18px;line-height:1.6">Code 212 Projets relie la version déposée par une équipe à son commit Git, au résultat Jenkins, à l'image réellement déployée et au Product Label. Rien n'avance sans preuve.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:32px">
+          <a href="/connexion.html" style="padding:16px 26px;border-radius:14px;background:linear-gradient(135deg,#a98bff,#38e1ff);color:#06122b;font-weight:700;font-size:16px">Accéder à la plateforme</a>
+          <a href="#parcours" style="padding:16px 26px;border-radius:14px;border:1px solid rgba(120,150,255,.35);color:#e8ecff;font-weight:600;font-size:16px">Voir comment ça marche</a>
+        </div>
       </div>
-      <p class="note" id="k-exclues"></p>
-      <a class="lien" href="/api/evenements.csv" download="evenements.csv">Exporter les événements (CSV)</a>
+      <div style="flex:0 1 380px;display:flex;justify-content:center">
+        <div data-robot-orbe data-taille="360"></div>
+      </div>
     </section>
-  </div>
 
-  <section class="carte" aria-labelledby="t-versions">
-    <div class="titre-ligne">
-      <h2 id="t-versions">Versions soumises</h2>
-      <button class="secondaire" id="rafraichir" type="button">Rafraîchir</button>
-    </div>
-    <div class="table-defile">
-      <table>
-        <thead>
-          <tr><th>Version</th><th>Projet</th><th>Révision</th><th>État</th><th>Build</th><th>Digest approuvé</th><th>Product Label</th><th>Action</th></tr>
-        </thead>
-        <tbody id="versions"><tr><td colspan="8" class="vide">Aucune version soumise.</td></tr></tbody>
-      </table>
-    </div>
-  </section>
+    <section data-ref="refS1" id="parcours" aria-labelledby="t-parcours" style="position:relative;padding:290px 0 470px;color:#15163a">
+      <div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;background:linear-gradient(180deg,rgba(30,18,80,0) 0px,rgba(40,24,110,.18) 40px,rgba(58,36,140,.38) 80px,rgba(90,62,180,.55) 120px,rgba(130,104,215,.7) 160px,rgba(178,160,238,.84) 200px,rgba(220,210,252,.94) 240px,#f7f5ff 280px,#f7f5ff calc(100% - 500px),rgba(232,226,253,.96) calc(100% - 460px),rgba(204,192,248,.9) calc(100% - 410px),rgba(166,146,234,.8) calc(100% - 350px),rgba(126,100,212,.68) calc(100% - 290px),rgba(92,64,182,.56) calc(100% - 230px),rgba(66,42,150,.42) calc(100% - 170px),rgba(48,30,124,.28) calc(100% - 110px),rgba(36,22,96,.14) calc(100% - 50px),rgba(30,18,80,0) calc(100% - 0px))"></div>
+      <div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 300px,#000 calc(100% - 520px),transparent calc(100% - 180px));mask-image:linear-gradient(180deg,transparent 0,#000 300px,#000 calc(100% - 520px),transparent calc(100% - 180px))">
+        <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(139,92,246,.22) 1.2px,transparent 1.6px);background-size:28px 28px;animation:clair-points 40s linear infinite"></div>
+        <div class="clair-bulle" style="left:4%;top:12%;width:520px;height:520px;background:radial-gradient(circle,rgba(255,63,164,.20),transparent 65%);animation:clair-a 22s ease-in-out infinite"></div>
+        <div class="clair-bulle" style="right:2%;top:30%;width:600px;height:600px;background:radial-gradient(circle,rgba(56,225,255,.20),transparent 65%);animation:clair-b 26s ease-in-out infinite"></div>
+        <div class="clair-bulle" style="left:28%;top:58%;width:560px;height:560px;background:radial-gradient(circle,rgba(139,92,246,.22),transparent 65%);animation:clair-c 30s ease-in-out infinite"></div>
+        <div class="clair-bulle" style="right:20%;top:6%;width:380px;height:380px;background:radial-gradient(circle,rgba(62,240,161,.16),transparent 65%);animation:clair-b 24s ease-in-out -8s infinite"></div>
+      </div>
+      <h2 id="t-parcours" style="position:relative;margin:0;font:700 38px 'Space Grotesk',system-ui,sans-serif">Du commit Git au Product Label</h2>
+      <p style="position:relative;margin:10px 0 0;max-width:640px;color:#5d628c;font-size:16px">Une version suit toujours les mêmes cinq étapes. Une étape qui échoue l'arrête et dit pourquoi.</p>
+      <div style="position:relative;margin-top:24px">
+        <div style="position:absolute;left:31px;top:40px;bottom:40px;width:2px;background:#e3dcfb"></div>
+        <div data-style="ligneVerticale"></div>
+        <ol style="list-style:none;margin:0;padding:0">
+        <li class="et" data-classe="k0" style="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:28px 0">
+          <div style="position:relative;align-self:stretch;display:flex;justify-content:center">
+            <span class="et-num" style="position:relative;z-index:1;margin-top:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;background:#ffffff;border:2px solid #d9d2f5;color:#8a8fb5">1</span>
+          </div>
+          <div class="et-texte">
+            <h3 style="margin:0;font:700 28px 'Space Grotesk',system-ui,sans-serif">Dépôt</h3>
+            <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">L’équipe dépose sa version avec le SHA exact du commit. La version part en vérification.</p>
+          </div>
+          <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
+            <div style="font-size:13px;color:#9aa6d1">Déposer une version</div>
+            <div style="margin-top:10px;display:grid;gap:10px">
+              <div style="padding:10px 12px;border-radius:10px;background:#0f1a3d;border:1px solid rgba(120,150,255,.25);font-size:14px">Version <b style="margin-left:8px">V2</b></div>
+              <div style="padding:10px 12px;border-radius:10px;background:#0f1a3d;border:1px solid rgba(56,225,255,.45);font:14px 'JetBrains Mono',monospace;color:#7ff0ff;display:flex;align-items:center"><span class="tape" style="display:inline-block;overflow:hidden;white-space:nowrap;width:15ch">78b85001cc6d9c5</span><span class="curseur" style="width:2px;height:16px;background:#7ff0ff;margin-left:2px"></span></div>
+              <div class="presse" style="justify-self:start;padding:10px 18px;border-radius:10px;background:linear-gradient(135deg,#a98bff,#38e1ff);color:#06122b;font-weight:700;font-size:14px">Déposer</div>
+            </div>
+            <div class="envol" style="position:absolute;right:20px;top:20px;padding:6px 12px;border-radius:999px;background:rgba(255,181,71,.16);color:#ffb547;font:700 12px Inter,system-ui,sans-serif">VERIFYING</div>
+          </div>
+        </li>
+        <li class="et" data-classe="k1" style="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:28px 0">
+          <div style="position:relative;align-self:stretch;display:flex;justify-content:center">
+            <span class="et-num" style="position:relative;z-index:1;margin-top:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;background:#ffffff;border:2px solid #d9d2f5;color:#8a8fb5">2</span>
+          </div>
+          <div class="et-texte">
+            <h3 style="margin:0;font:700 28px 'Space Grotesk',system-ui,sans-serif">Vérification</h3>
+            <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">Jenkins construit cette révision : tests, base PostgreSQL éphémère, contrat Pact, puis image et provenance.</p>
+          </div>
+          <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:#9aa6d1"><span>Jenkins · build #10</span><span class="pct" style="color:#3ef0a1;font-weight:600">en cours</span></div>
+            <div style="margin-top:12px;height:8px;border-radius:4px;background:#16204a;overflow:hidden"><div class="barre" style="height:100%;width:100%;background:linear-gradient(90deg,#38e1ff,#3ef0a1)"></div></div>
+            <div style="margin-top:16px;display:grid;gap:10px;font-size:14px">
+              <div class="coche c1" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>26 tests unitaires</div>
+              <div class="coche c2" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>PostgreSQL éphémère et migrations</div>
+              <div class="coche c3" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>Contrat Pact vérifié</div>
+              <div class="coche c4" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#38e1ff;color:#06122b;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">◆</span>Image, SBOM et provenance</div>
+            </div>
+          </div>
+        </li>
+        <li class="et" data-classe="k2" style="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:28px 0">
+          <div style="position:relative;align-self:stretch;display:flex;justify-content:center">
+            <span class="et-num" style="position:relative;z-index:1;margin-top:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;background:#ffffff;border:2px solid #d9d2f5;color:#8a8fb5">3</span>
+          </div>
+          <div class="et-texte">
+            <h3 style="margin:0;font:700 28px 'Space Grotesk',system-ui,sans-serif">Autorisation</h3>
+            <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">L’encadrant autorise l’image construite, identifiée par son digest. Sans son accord, rien n’est déployé.</p>
+          </div>
+          <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
+            <div style="font-size:13px;color:#9aa6d1">Image à autoriser</div>
+            <div style="margin-top:12px;padding:14px;border-radius:12px;background:#0f1a3d;border:1px solid rgba(120,150,255,.25)">
+              <div style="font:700 18px 'Space Grotesk',system-ui,sans-serif">V2 · build #10</div>
+              <div style="margin-top:8px;font:12px 'JetBrains Mono',monospace;color:#c4cdf0;word-break:break-all">sha256:2d8544324ef000aa98e8db6ca02df0e5…</div>
+            </div>
+            <div class="tampon" style="position:absolute;right:26px;bottom:26px;padding:10px 18px;border:3px solid #3ef0a1;border-radius:10px;color:#3ef0a1;font:700 20px 'Space Grotesk',system-ui,sans-serif;letter-spacing:1px;transform:rotate(-8deg)">AUTORISÉE</div>
+          </div>
+        </li>
+        <li class="et" data-classe="k3" style="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:28px 0">
+          <div style="position:relative;align-self:stretch;display:flex;justify-content:center">
+            <span class="et-num" style="position:relative;z-index:1;margin-top:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;background:#ffffff;border:2px solid #d9d2f5;color:#8a8fb5">4</span>
+          </div>
+          <div class="et-texte">
+            <h3 style="margin:0;font:700 28px 'Space Grotesk',system-ui,sans-serif">Recette</h3>
+            <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">L’image déclarée dans Git est lancée. On vérifie que c’est bien le digest autorisé et que /health répond.</p>
+          </div>
+          <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:#9aa6d1"><span>Recette (mode sans cluster)</span><span style="color:#3ef0a1;font-weight:600">/health → ok</span></div>
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center;font:12px 'JetBrains Mono',monospace">
+              <span style="padding:6px 10px;border-radius:8px;background:#0f1a3d;border:1px solid rgba(120,150,255,.3)">Git : 2d854432…</span>
+              <span class="egal" style="color:#3ef0a1;font-weight:700;font-size:16px">=</span>
+              <span style="padding:6px 10px;border-radius:8px;background:#0f1a3d;border:1px solid rgba(62,240,161,.5)">lancée : 2d854432…</span>
+            </div>
+            <svg viewBox="0 0 400 80" style="margin-top:14px;width:100%;height:80px"><polyline class="pouls" points="0,40 70,40 90,40 105,12 120,68 135,26 150,40 230,40 250,40 265,12 280,68 295,26 310,40 400,40" fill="none" stroke="#3ef0a1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:0"/></svg>
+          </div>
+        </li>
+        <li class="et" data-classe="k4" style="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:28px 0">
+          <div style="position:relative;align-self:stretch;display:flex;justify-content:center">
+            <span class="et-num" style="position:relative;z-index:1;margin-top:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',system-ui,sans-serif;background:#ffffff;border:2px solid #d9d2f5;color:#8a8fb5">5</span>
+          </div>
+          <div class="et-texte">
+            <h3 style="margin:0;font:700 28px 'Space Grotesk',system-ui,sans-serif">Label</h3>
+            <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">Le validateur attribue « Code 212 Ready ». La décision reste liée au commit et au digest de la version.</p>
+          </div>
+          <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
+            <div style="height:100%;min-height:166px;display:flex;align-items:center;justify-content:center;position:relative">
+              <div class="badge" style="position:relative;overflow:hidden;padding:18px 28px;border-radius:16px;background:linear-gradient(135deg,#3ef0a1,#38e1ff);color:#03241a;font:700 26px 'Space Grotesk',system-ui,sans-serif;box-shadow:0 0 40px rgba(62,240,161,.35)">✓ Code 212 Ready<span class="brille" style="position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg)"></span></div>
+              <span class="conf f1" style="position:absolute;left:22%;top:10%;width:8px;height:14px;border-radius:2px;background:#ff4fa3"></span>
+              <span class="conf f2" style="position:absolute;left:70%;top:6%;width:8px;height:14px;border-radius:2px;background:#ffb547"></span>
+              <span class="conf f3" style="position:absolute;left:45%;top:2%;width:8px;height:14px;border-radius:2px;background:#a98bff"></span>
+              <span class="conf f4" style="position:absolute;left:84%;top:16%;width:8px;height:14px;border-radius:2px;background:#38e1ff"></span>
+            </div>
+          </div>
+        </li>
+        </ol>
+      </div>
+    </section>
 
-  <section class="carte" aria-labelledby="t-journal">
-    <h2 id="t-journal">Journal des événements</h2>
-    <ul class="journal" id="journal"><li class="vide">Aucun événement.</li></ul>
-  </section>
-</main>
+    <section data-ref="refS2" id="chantiers" aria-labelledby="t-chantiers" style="padding:56px 0">
+      <h2 id="t-chantiers" style="margin:0;font:700 38px 'Space Grotesk',system-ui,sans-serif">Ce que la chaîne vérifie</h2>
+      <p style="margin:10px 0 0;max-width:640px;color:#9aa6d1;font-size:16px">Les six chantiers du projet, exécutés à chaque build par Jenkins.</p>
+      <div style="margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 01</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Persister avec PostgreSQL</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">Migrations Flyway testées sur une base éphémère par Testcontainers.</p>
+          </article>
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 02</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Contrat du résultat de build</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">Pact vérifie que Jenkins et la plateforme parlent le même format.</p>
+          </article>
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 03</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Provenance de l’image</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">Digest, SBOM et manifeste de provenance : seule l’image construite est promue.</p>
+          </article>
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 04</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Déploiement GitOps</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">La recette suit le digest déclaré dans Git, et un git revert la restaure.</p>
+          </article>
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 05</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Version dégradée</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">Une candidate trop lente (p95 > 150 ms) est arrêtée avant promotion.</p>
+          </article>
+        
+          <article style="padding:24px;border-radius:16px;background:rgba(20,30,66,.5);border:1px solid rgba(120,150,255,.18)">
+            <div style="font:700 14px 'Space Grotesk',system-ui,sans-serif;color:#a98bff">Chantier 06</div>
+            <h3 style="margin:6px 0 0;font:700 19px 'Space Grotesk',system-ui,sans-serif">Mesures de livraison</h3>
+            <p style="margin:8px 0 0;color:#9aa6d1;font-size:14px;line-height:1.55">Délai commit → recette, fréquence et effet d’une amélioration.</p>
+          </article>
+        
+      </div>
+    </section>
 
-<dialog id="dialogue" aria-labelledby="d-titre">
-  <form method="dialog" id="form-action" novalidate>
-    <h2 id="d-titre"></h2>
-    <p class="note" id="d-aide"></p>
-    <div id="d-champs"></div>
-    <p class="erreur" id="err-action" role="alert"></p>
-    <div class="boutons">
-      <button type="button" class="secondaire" id="d-annuler">Annuler</button>
-      <button type="submit" id="d-valider">Valider</button>
-    </div>
-  </form>
-</dialog>
+    <section data-ref="refS3" id="chiffres" aria-labelledby="t-chiffres" style="padding:56px 0">
+      <h2 id="t-chiffres" style="margin:0;font:700 38px 'Space Grotesk',system-ui,sans-serif">Mesuré sur nos builds réels</h2>
+      <div style="margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+        <div style="padding:28px;border-radius:18px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18)"><div style="font:700 56px 'Space Grotesk',system-ui,sans-serif;color:#38e1ff"><span data-texte="c1"></span> min</div><p style="margin:6px 0 0;color:#c4cdf0">du commit de V2 à sa recette réussie</p></div>
+        <div style="padding:28px;border-radius:18px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18)"><div style="font:700 56px 'Space Grotesk',system-ui,sans-serif;color:#ffb547"><span data-texte="c3"></span></div><p style="margin:6px 0 0;color:#c4cdf0">builds Jenkins pour démontrer les six chantiers</p></div>
+      </div>
+      <div style="margin-top:16px;padding:28px;border-radius:18px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18)">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+          <div>
+            <h3 style="margin:0;font:700 22px 'Space Grotesk',system-ui,sans-serif">La course du cache Maven</h3>
+            <p style="margin:6px 0 0;color:#9aa6d1;font-size:14px">Même étape de build, lancée sans puis avec le cache. Les deux partent en même temps.</p>
+          </div>
+          <div style="font:700 56px/1 'Space Grotesk',system-ui,sans-serif;color:#3ef0a1">−<span data-texte="c2"></span> %</div>
+        </div>
+        <div style="margin-top:22px;display:grid;grid-template-columns:200px minmax(0,1fr) 90px;gap:14px 16px;align-items:center;font-size:14px">
+          <span style="color:#c4cdf0">Sans cache · builds #22, #23</span>
+          <div style="height:16px;border-radius:8px;background:#121a44;overflow:hidden"><div data-style="barreSans"></div></div>
+          <span style="font:600 15px 'JetBrains Mono',monospace;text-align:right;color:#c9b8ff"><span data-texte="tSans"></span> s</span>
+          <span style="color:#c4cdf0">Avec cache · builds #24, #25</span>
+          <div style="height:16px;border-radius:8px;background:#121a44;overflow:hidden"><div data-style="barreAvec"></div></div>
+          <span style="font:600 15px 'JetBrains Mono',monospace;text-align:right;color:#7ff0ff"><span data-texte="tAvec"></span> s <span data-texte="finiAvec"></span></span>
+        </div>
+      </div>
+    </section>
 
-<footer>ENSA Marrakech · Centre Code 212 · Projet de classe 02</footer>
-<script src="/app.js"></script>
+    <section data-ref="refS4" style="margin-top:32px;padding:44px;border-radius:24px;background:linear-gradient(135deg,rgba(169,139,255,.22),rgba(56,225,255,.14));border:1px solid rgba(169,139,255,.4);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px">
+      <div>
+        <h2 style="margin:0;font:700 32px 'Space Grotesk',system-ui,sans-serif">Prêts à déposer votre version ?</h2>
+        <p style="margin:8px 0 0;color:#c4cdf0">Connectez-vous pour déposer une version et suivre son parcours.</p>
+      </div>
+      <a href="/connexion.html" style="padding:16px 28px;border-radius:14px;background:linear-gradient(135deg,#a98bff,#38e1ff);color:#06122b;font-weight:700;font-size:16px">Se connecter</a>
+    </section>
+  </main>
+
+  <footer style="position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:24px 24px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:#9aa6d1;font-size:14px;border-top:1px solid rgba(120,150,255,.15)">
+    <span>ENSA Marrakech · Centre Code 212</span>
+    <span>Projet de classe 02 · Qualité logicielle</span>
+  </footer>
+</div>
+</div>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script type="module" src="/voyage-3d.js"></script>
+<script>
+class Presentation extends Composant {
+  constructor(racine) {
+    super(racine);
+    this.state = { p: 0, section: 0, avance: 1, compte: 1, course: 1 };
+    this.sections = [];
+    this.calme = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  componentDidMount() {
+    if (typeof window === 'undefined') return;
+    this.mesurer = () => {
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => {
+        this.raf = 0;
+        const doc = document.documentElement, vh = window.innerHeight;
+        const max = Math.max(0, doc.scrollHeight - vh);
+        if (max < 40) return; // page affichée sans défilement : tout reste visible
+        const p = Math.round(Math.min(1, window.scrollY / max) * 200) / 200;
+        let section = 0;
+        this.sections.forEach((el, i) => { if (el && el.getBoundingClientRect().top < vh * 0.55) section = i; });
+        let avance = this.state.avance;
+        const parcours = this.sections[1];
+        if (parcours) {
+          const r = parcours.getBoundingClientRect();
+          avance = Math.round(Math.max(0, Math.min(1, (vh * 0.8 - r.top) / (r.height * 0.9))) * 100) / 100;
+        }
+        // Les chiffres comptent une fois, quand leur section entre à l'écran ; sinon ils restent à leur valeur finale
+        const chiffres = this.sections[3];
+        if (chiffres && !this.compteLance) {
+          const rc = chiffres.getBoundingClientRect();
+          if (rc.top < vh * 0.85 && rc.bottom > 0 && rc.top > vh * 0.3) this.lancerCompte();
+        }
+        if (p !== this.state.p || section !== this.state.section || avance !== this.state.avance) this.setState({ p, section, avance });
+      });
+    };
+    window.addEventListener('scroll', this.mesurer, { passive: true });
+    window.addEventListener('resize', this.mesurer);
+    this.mesurer();
+  }
+  componentWillUnmount() {
+    if (this.mesurer) { window.removeEventListener('scroll', this.mesurer); window.removeEventListener('resize', this.mesurer); }
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.rafCompte) cancelAnimationFrame(this.rafCompte);
+  }
+  lancerCompte() {
+    this.compteLance = true;
+    if (this.calme) { this.setState({ compte: 1, course: 1 }); return; }
+    this.setState({ compte: 0, course: 0 });
+    const debut = performance.now();
+    const pas = (t) => {
+      const k = Math.min(1, (t - debut) / 1200), e = 1 - Math.pow(1 - k, 3);
+      // La course : 330 s de build sans cache contre 24 s avec, jouées en 5,2 s
+      const course = Math.min(1, (t - debut) / 5200);
+      this.setState({ compte: e, course });
+      if (course < 1) this.rafCompte = requestAnimationFrame(pas);
+    };
+    this.rafCompte = requestAnimationFrame(pas);
+  }
+  renderVals() {
+    const { p, section, avance, compte, course } = this.state;
+    const bouge = this.calme ? 0 : 1;
+    // Une teinte par section : présentation, parcours, chantiers, résultats, appel final
+    const teintes = [[139, 92, 255], [56, 225, 255], [255, 79, 163], [62, 240, 161], [169, 139, 255]];
+    const fonds = ['#0a0a26', '#061827', '#1a0a26', '#041f1c', '#0d0b2a'];
+    const [r, g, b] = teintes[section] || teintes[0];
+    const [r2, g2, b2] = teintes[(section + 1) % teintes.length];
+    const actives = Math.min(5, Math.floor(avance * 5 + 0.001));
+    const carte = (i) => {
+      const on = i < actives;
+      return `padding:20px;border-radius:16px;transition:background .5s,border-color .5s,box-shadow .5s,opacity .5s,transform .5s;background:${on ? 'rgba(20,40,80,.78)' : 'rgba(20,30,66,.45)'};border:1px solid ${on ? 'rgba(56,225,255,.6)' : 'rgba(120,150,255,.14)'};box-shadow:${on ? '0 0 26px rgba(56,225,255,.18)' : 'none'};opacity:${on ? 1 : 0.5};transform:translateY(${on ? 0 : 6}px)`;
+    };
+    const refs = {};
+    for (let i = 0; i < 5; i++) refs['refS' + i] = (el) => { this.sections[i] = el; };
+    return {
+      ...refs,
+      fondBase: `position:absolute;inset:0;background:${fonds[section] || fonds[0]};transition:background 1s ease`,
+      orbeA: `position:absolute;width:760px;height:760px;border-radius:50%;left:${52 - p * 46 * bouge}%;top:${-28 + p * 40 * bouge}%;background:radial-gradient(circle,rgba(${r},${g},${b},.34),transparent 62%);transition:background 1s ease`,
+      orbeB: `position:absolute;width:620px;height:620px;border-radius:50%;left:${-12 + p * 58 * bouge}%;top:${40 - p * 30 * bouge}%;background:radial-gradient(circle,rgba(${r2},${g2},${b2},.18),transparent 62%);transition:background 1s ease`,
+      etoiles: `position:absolute;inset:-200px 0 0 0;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.3) 1px,transparent 1.5px);background-size:140px 140px,90px 90px;background-position:0 ${-p * 500 * bouge}px,45px ${-p * 260 * bouge}px;opacity:.5`,
+      grille: `position:absolute;left:-20%;right:-20%;bottom:-30%;height:70%;background-image:linear-gradient(rgba(${r},${g},${b},.35) 1px,transparent 1px),linear-gradient(90deg,rgba(${r},${g},${b},.35) 1px,transparent 1px);background-size:64px 64px;background-position:0 ${p * 900 * bouge}px;transform:perspective(520px) rotateX(62deg);-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%);mask-image:linear-gradient(to top,#000 10%,transparent 85%);opacity:.55;transition:background-image 1s`,
+      ligneVerticale: `position:absolute;left:31px;top:40px;width:2px;height:calc((100% - 80px) * ${avance});background:linear-gradient(180deg,#ff3fa4,#8b5cf6,#22d3ee);box-shadow:0 0 12px rgba(139,92,246,.5);transition:height .3s ease-out`,
+      k0: actives > 0 ? 'on' : '', k1: actives > 1 ? 'on' : '', k2: actives > 2 ? 'on' : '', k3: actives > 3 ? 'on' : '', k4: actives > 4 ? 'on' : '',
+      ligneVide: `position:absolute;inset:0;border-radius:2px;background:rgba(10,14,40,.85);left:${avance * 100}%;transition:left .3s ease-out`,
+      point: `position:absolute;top:-6px;left:${avance * 100}%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 0 18px #38e1ff;transition:left .3s ease-out`,
+      c1: Math.round(4 * compte),
+      c2: Math.round(93 * course),
+      tSans: Math.round(330 * course),
+      tAvec: Math.round(Math.min(24, 330 * course)),
+      finiAvec: course * 330 >= 24 ? '✓' : '',
+      barreSans: `height:100%;width:${course * 100}%;border-radius:8px;background:linear-gradient(90deg,#6d3cf0,#a98bff)`,
+      barreAvec: `height:100%;width:${Math.min(1, course * 330 / 24) * 100}%;border-radius:8px;background:linear-gradient(90deg,#22d3ee,#3ef0a1);box-shadow:0 0 16px rgba(62,240,161,.5)`,
+      c3: Math.round(17 * compte),
+      etapes: [
+        { n: '1', titre: 'Dépôt', texte: 'L\u2019équipe dépose sa version avec le SHA exact du commit.' },
+        { n: '2', titre: 'Vérification', texte: 'Jenkins lance les tests, la base PostgreSQL et le contrat.' },
+        { n: '3', titre: 'Autorisation', texte: 'L\u2019encadrant autorise l\u2019image par son digest.' },
+        { n: '4', titre: 'Recette', texte: 'L\u2019image déclarée dans Git est déployée et /health vérifié.' },
+        { n: '5', titre: 'Label', texte: 'Le validateur attribue « Code 212 Ready ».' },
+      ].map((e, i) => ({ ...e, style: carte(i) })),
+    };
+  }
+}
+
+new Presentation(document.getElementById("page").firstElementChild).monter();
+document.querySelectorAll("[data-robot-orbe]").forEach((el) => new RobotOrbe(el, { taille: Math.min(Number(el.dataset.taille), innerWidth - 60) }).monter());
+</script>
 </body>
 </html>

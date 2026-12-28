@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesures · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+.barre-ligne{display:grid;grid-template-columns:170px 1fr 80px;gap:14px;align-items:center;font-size:14px}
+.ligne-journal{display:grid;grid-template-columns:150px 190px 1fr;gap:16px;padding:14px 26px;font-size:14px;border-top:1px solid rgba(120,150,255,.08)}
+@media (max-width:900px){.trois{grid-template-columns:1fr!important}.ligne-journal{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="fond-app">
+<main class="contenu">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
+    <div>
+      <h1 class="titre">Mesures de livraison</h1>
+      <p class="sous-titre">Calculées à partir des événements réels : commit, build, recette.</p>
+    </div>
+    <a href="/api/evenements.csv" download="evenements-code212.csv" class="bouton secondaire" style="border-color:rgba(56,225,255,.45);color:#38e1ff">Exporter les événements (CSV)</a>
+  </div>
+
+  <section style="margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px" class="trois">
+    <div class="carte"><div style="color:#9aa6d1;font-size:14px">Délai moyen commit → recette</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif;color:#38e1ff" id="delai">–</div><div style="color:#9aa6d1;font-size:13px" id="delaiDetail"></div></div>
+    <div class="carte"><div style="color:#9aa6d1;font-size:14px">Versions livrées en recette</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif;color:#3ef0a1" id="livraisons">–</div><div style="color:#9aa6d1;font-size:13px" id="exclues"></div></div>
+    <div class="carte"><div style="color:#9aa6d1;font-size:14px">Cache Maven (chantier 06)</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif">−93 %</div><div style="color:#9aa6d1;font-size:13px">330 s sans cache, 24 s avec (builds #22 à #25)</div></div>
+  </section>
+
+  <section aria-labelledby="t-delais" class="carte" style="margin-top:20px;padding:26px">
+    <h2 id="t-delais" style="margin:0 0 18px;font:700 20px 'Space Grotesk',system-ui,sans-serif">Délai commit → recette par version</h2>
+    <div id="delais" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section aria-labelledby="t-cache" class="carte" style="margin-top:20px;padding:26px">
+    <h2 id="t-cache" style="margin:0 0 6px;font:700 20px 'Space Grotesk',system-ui,sans-serif">Durée de l'étape build par run</h2>
+    <p style="margin:0 0 18px;color:#9aa6d1;font-size:13px">Mesurée par Jenkins pour le chantier 06 (rapport technique).</p>
+    <div id="runs" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section aria-labelledby="t-journal" style="margin-top:20px;border-radius:16px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18)">
+    <h2 id="t-journal" style="margin:0;padding:20px 26px;font:700 20px 'Space Grotesk',system-ui,sans-serif;border-bottom:1px solid rgba(120,150,255,.12)">Journal</h2>
+    <div id="journal"></div>
+  </section>
+</main>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script src="/commun.js"></script>
+<script>
+(async () => {
+  await monterEntete("mesures");
+  const [m, evenements] = await Promise.all([api("/api/metriques"), api("/api/evenements")]);
+  const barre = (nom, valeur, texte, max, couleur) => el("div", { class: "barre-ligne" }, [
+    el("span", { style: "color:#c4cdf0" }, nom),
+    el("span", { style: "height:14px;border-radius:7px;background:rgba(120,150,255,.12)" },
+      el("span", { style: `display:block;height:14px;border-radius:7px;width:${Math.max(2, (valeur / max) * 100)}%;background:${couleur}` })),
+    el("span", { style: "text-align:right;font-weight:600" }, texte),
+  ]);
+  if (m.delais.length) {
+    const moyenne = Math.round(m.delais.reduce((a, d) => a + d.minutes, 0) / m.delais.length);
+    $("#delai").textContent = moyenne + " min";
+    $("#delaiDetail").textContent = m.delais.map((d) => d.version).join(", ");
+    const max = Math.max(...m.delais.map((d) => d.minutes), 1);
+    $("#delais").replaceChildren(...m.delais.map((d) => barre(d.version + " · " + court(d.revision), d.minutes, d.minutes + " min", max, "#38e1ff")));
+  } else {
+    $("#delais").replaceChildren(el("p", { class: "vide", style: "margin:0" }, "Aucune version n'a encore réussi sa recette."));
+  }
+  $("#livraisons").textContent = m.livraisons;
+  $("#exclues").textContent = m.exclues && m.exclues.length ? "Exclues : " + m.exclues.join(", ") : "Fréquence : " + (Math.round((m.frequenceParJour ?? 0) * 100) / 100).toLocaleString("fr-FR") + " par jour";
+
+  const runs = [["#22 sans cache", 297, "#8b5cff"], ["#23 sans cache", 363, "#8b5cff"], ["#24 avec cache", 24, "#38e1ff"], ["#25 avec cache", 24, "#38e1ff"]];
+  $("#runs").replaceChildren(...runs.map(([n, s, c]) => barre(n, s, s + " s", 363, c)));
+
+  const NOMS = { COMMIT: "Commit", SOUMISSION: "Version déposée", BUILD_OK: "Build réussi", BUILD_ECHEC: "Build en échec", ATTESTATION: "Image attestée",
+    APPROBATION: "Image autorisée", RECETTE_OK: "Recette réussie", RECETTE_ECHEC: "Recette en échec", LABEL: "Label attribué" };
+  const ROUGE = ["BUILD_ECHEC", "RECETTE_ECHEC"], VERT = ["BUILD_OK", "RECETTE_OK", "LABEL"];
+  const lignes = [...evenements].reverse().slice(0, 40);
+  $("#journal").replaceChildren(...(lignes.length ? lignes.map((e) => el("div", { class: "ligne-journal" }, [
+    el("span", { style: "color:#9aa6d1" }, dateCourte(e.horodatage)),
+    el("strong", { style: "color:" + (ROUGE.includes(e.type) ? "#ff5c73" : VERT.includes(e.type) ? "#3ef0a1" : e.type === "APPROBATION" ? "#ffb547" : "#e8ecff") }, NOMS[e.type] || e.type),
+    el("span", {}, [e.version, e.build ? " · build #" + e.build : "", " · ", court(e.revision), e.detail ? " · " + e.detail : ""].join("")),
+  ])) : [el("p", { class: "vide", style: "margin:0" }, "Le journal est vide.")]));
+})();
+</script>
+</body>
+</html>

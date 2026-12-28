@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détail d'une version · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+#etapes li{display:flex;gap:18px}
+#etapes .puce{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 13px Inter,system-ui,sans-serif;flex:none}
+#etapes .trait{width:2px;flex:1;min-height:22px;background:rgba(120,150,255,.25)}
+#identite dt{color:#9aa6d1}#identite dd{margin:2px 0 0;word-break:break-all}
+</style>
+</head>
+<body class="fond-app">
+<main class="contenu" style="padding-top:36px">
+  <a href="/versions.html" style="font-weight:600;font-size:14px">‹ Toutes les versions</a>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:16px">
+    <h1 style="margin:0;font:700 44px 'Space Grotesk',system-ui,sans-serif" id="titre">…</h1>
+    <span id="badge"></span>
+    <span id="label" hidden style="padding:6px 12px;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;color:#03241a;background:#3ef0a1"></span>
+  </div>
+  <p class="sous-titre" id="projet"></p>
+  <p class="message erreur" id="erreur" role="alert" hidden style="margin-top:20px"></p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:32px;align-items:flex-start">
+    <section aria-labelledby="t-preuves" class="carte" style="flex:999 1 560px;min-width:0;padding:28px">
+      <h2 id="t-preuves" style="margin:0 0 20px;font:700 22px 'Space Grotesk',system-ui,sans-serif">Parcours et preuves</h2>
+      <ol id="etapes" style="list-style:none;margin:0;padding:0"></ol>
+    </section>
+    <aside style="flex:1 1 300px;display:flex;flex-direction:column;gap:16px">
+      <div id="decision" hidden class="carte" style="border-color:rgba(255,181,71,.45)"></div>
+      <div class="carte" style="padding:22px">
+        <h2 style="margin:0 0 14px;font:700 18px 'Space Grotesk',system-ui,sans-serif">Identité</h2>
+        <dl id="identite" style="margin:0;display:grid;gap:12px;font-size:14px"></dl>
+      </div>
+      <div class="carte" style="padding:22px">
+        <h2 style="margin:0 0 8px;font:700 18px 'Space Grotesk',system-ui,sans-serif">Fichiers du build</h2>
+        <p style="margin:0;color:#9aa6d1;font-size:13px;line-height:1.55" id="fichiers">Le SBOM, le manifeste de provenance, le rapport de recette et la comparaison canary sont archivés par Jenkins avec le build.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script src="/commun.js"></script>
+<script src="/decisions.js"></script>
+<script>
+(async () => {
+  const moi = await monterEntete("versions");
+  const id = Number(new URLSearchParams(location.search).get("id"));
+  const TITRES = {
+    COMMIT: ["Commit Git", true], SOUMISSION: ["Version déposée par l'équipe", true], BUILD_OK: ["Vérifiée par Jenkins", true],
+    BUILD_ECHEC: ["Build Jenkins en échec", false], ATTESTATION: ["Image construite et attestée par Jenkins", true],
+    APPROBATION: ["Image autorisée par l'encadrant", true],
+    RECETTE_OK: ["Recette réussie", true], RECETTE_ECHEC: ["Recette en échec", false], LABEL: ["Product Label attribué", true],
+  };
+  const SUITE = {
+    VERIFYING: "En attente du résultat Jenkins", VERIFIED: "En attente de l'autorisation de l'encadrant", VERIFIED_SANS_IMAGE: "En attente de l'image attestée par Jenkins",
+    DEPLOYING: "Recette en cours", READY: "En attente du Product Label",
+  };
+
+  let annonce = null;
+  async function charger(message) {
+    if (message) annonce = message;
+    let s;
+    try { s = await api("/api/soumissions/" + id); }
+    catch (e) { $("#titre").textContent = "Version introuvable"; $("#erreur").textContent = e.message; $("#erreur").hidden = false; return; }
+    const [evenements, metriques] = await Promise.all([api("/api/evenements"), api("/api/metriques").catch(() => null)]);
+    document.title = s.version + " · Code 212 Projets";
+    $("#titre").textContent = s.version;
+    $("#badge").replaceChildren(etat(s.statut));
+    $("#label").hidden = !s.productLabel;
+    $("#label").textContent = "✓ " + (s.productLabel || "");
+    $("#projet").textContent = "Projet " + s.projet + " · déposée le " + dateLongue(s.soumiseLe) + (s.soumisePar ? " par " + s.soumisePar : "");
+
+    const miens = evenements.filter((e) => e.soumissionId === s.id);
+    const items = miens.map((e) => {
+      const [titre, ok] = TITRES[e.type] || [e.type, true];
+      const preuve = e.type === "SOUMISSION" || e.type === "COMMIT" ? "SHA " + e.revision : (e.digest || "");
+      const detail = e.type === "SOUMISSION" || e.type === "COMMIT" ? "" : (e.detail || "");
+      const par = e.acteur ? " · " + (e.acteur === "jenkins" ? "Jenkins" : e.acteur) : "";
+      return { titre, ok, quand: dateLongue(e.horodatage) + (e.build ? " · build #" + e.build : "") + par, preuve, detail };
+    });
+    const suite = s.statut === "VERIFIED" && !s.digestAtteste ? SUITE.VERIFIED_SANS_IMAGE : SUITE[s.statut];
+    if (suite && !(s.statut === "READY" && s.productLabel)) items.push({ titre: suite, attente: true, quand: "", preuve: "" });
+    $("#etapes").replaceChildren(...items.map((x, i) => el("li", {}, [
+      el("div", { style: "display:flex;flex-direction:column;align-items:center" }, [
+        el("span", { class: "puce", style: x.attente ? "border:2px dashed rgba(120,150,255,.5);color:#9aa6d1" : x.ok ? "background:#3ef0a1;color:#03241a" : "background:#ff5c73;color:#2a0008" }, x.attente ? "…" : x.ok ? "✓" : "✗"),
+        i < items.length - 1 ? el("span", { class: "trait" }) : null,
+      ]),
+      el("div", { style: "padding-bottom:22px;min-width:0" }, [
+        el("div", { style: "font-weight:600;font-size:16px;color:" + (x.attente ? "#9aa6d1" : "#e8ecff") }, x.titre),
+        x.quand ? el("div", { style: "color:#9aa6d1;font-size:13px;margin-top:2px" }, x.quand) : null,
+        x.detail ? el("div", { style: "margin-top:6px;font-size:14px;color:#c4cdf0" }, x.detail) : null,
+        x.preuve ? el("div", { class: "mono", style: "margin-top:6px;font-size:13px;color:#9aa6d1;word-break:break-all" }, x.preuve) : null,
+      ]),
+    ])));
+
+    const delai = metriques && metriques.delais.find((d) => d.revision === s.revision);
+    const champs = [
+      ["Commit", el("span", { class: "mono" }, s.revision)],
+      ["Build Jenkins", s.buildNumber ? "#" + s.buildNumber + (s.buildPassed ? ", réussi" : ", en échec") : "pas encore"],
+      ["Image attestée par Jenkins", el("span", { class: "mono" }, s.digestAtteste || "–")],
+      ["Image autorisée", el("span", { class: "mono" }, s.digestApprouve || "–")],
+      ["Image en recette", el("span", { class: "mono" }, s.digestDeploye || "–")],
+      ["Délai commit → recette", delai ? el("span", { style: "font:700 22px 'Space Grotesk',system-ui,sans-serif;color:#38e1ff" }, delai.minutes + " min") : "–"],
+    ];
+    $("#identite").replaceChildren(...champs.flatMap(([t, d]) => [el("div", {}, [el("dt", {}, t), el("dd", {}, d)])]));
+    if (s.buildNumber) $("#fichiers").textContent = "Le SBOM, le manifeste de provenance, le rapport de recette et la comparaison canary sont archivés par Jenkins avec le build #" + s.buildNumber + ".";
+
+    // Décision de l'encadrant sur cette version
+    const zone = $("#decision");
+    const apres = (texte) => charger(texte);
+    zone.hidden = true;
+    if (moi.role === "ENCADRANT" && (s.statut === "VERIFIED" || (s.statut === "READY" && !s.productLabel))) {
+      zone.replaceChildren(
+        el("h2", { style: "margin:0 0 12px;font:700 18px 'Space Grotesk',system-ui,sans-serif" }, s.statut === "VERIFIED" ? "Autoriser l'image" : "Attribuer le label"),
+        s.statut === "VERIFIED" ? formulaireAutorisation(s, apres) : boutonLabel(s, apres));
+      zone.hidden = false;
+      annonce = null;
+    } else if (annonce) {
+      // Confirmation de la dernière décision, gardée tant qu'aucune autre décision n'est attendue
+      zone.replaceChildren(el("p", { class: "message ok", role: "status" }, annonce));
+      zone.hidden = false;
+    }
+  }
+  await charger();
+  // Tant que la version avance, la page suit Jenkins et l'encadrant sans rechargement
+  setInterval(() => { if (!document.querySelector("#decision button:disabled")) charger().catch(() => {}); }, 10000);
+})();
+</script>
+</body>
+</html>

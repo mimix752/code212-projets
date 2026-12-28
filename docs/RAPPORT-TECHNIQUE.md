@@ -55,6 +55,18 @@ autorisé ne part jamais en recette, même s'il est déclaré dans Git.
 > `approuver-V2/V3`, `label-V2`), qui lisent le digest dans le manifeste de provenance archivé par
 > Jenkins. Le jour de la démonstration, ces deux actions se font dans l'interface de la plateforme.
 
+Depuis, la plateforme sépare trois acteurs, chacun avec sa propre preuve : l'équipe (session
+`@uca.ac.ma`) dépose, Jenkins (clé `X-Cle-Api`, credential `code212-plateforme`) publie le build,
+l'image attestée et la recette, l'encadrant (session `@uca.ma`, qui valide aussi) autorise et
+labellise dans son espace. Aucune preuve n'en remplace une autre : la clé de Jenkins ne peut ni
+déposer, ni autoriser, ni labelliser. Le serveur le vérifie même pour un appel direct à l'API
+(401, 403 ou 503 sans clé configurée) et garde l'acteur de chaque événement (migration V4).
+L'encadrant n'autorise plus un digest saisi à la main : il autorise l'image que Jenkins a attestée
+pour le build validé (`POST …/image` après le contrôle du digest), et la barrière vérifie que ce
+digest est autorisé pour cette révision précise. `outils/demo.ps1` ne joue plus aucun acteur : il
+ouvre la bonne page et attend l'action. Tests : `ServiceSoumissionsTest`, `SecuriteServeurTest`,
+`ConnexionGoogleTest`, `ServiceComptesTest`, `DepotJdbcIT`, `DepotUtilisateursJdbcIT`.
+
 Captures : Stage View #9, #10, #12 · page de la plateforme avec V1, V2, V3 · Product Label de V2.
 
 ## 3. Chantiers (builds réels)

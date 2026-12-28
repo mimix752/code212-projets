@@ -1,0 +1,77 @@
+/* Styles communs du site Code 212 Projets */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:#070b1d;color:#e8ecff;font-family:Inter,system-ui,sans-serif}
+a{color:#38e1ff;text-decoration:none}a:hover{color:#9ef0ff}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #38e1ff;outline-offset:3px;border-radius:6px}
+.visuellement-cache{position:absolute;left:0;top:0;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* En-tête de l'application */
+.entete{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px 40px;border-bottom:1px solid rgba(120,150,255,.18);background:rgba(7,11,29,.82);backdrop-filter:blur(10px)}
+.entete .marque{display:flex;align-items:center;gap:12px;color:#fff}
+.entete .marque img{height:26px;width:auto;display:block}
+.entete .marque span{font:600 16px 'Space Grotesk',system-ui,sans-serif;color:#c4cdf0;padding-left:12px;border-left:1px solid rgba(120,150,255,.3)}
+.entete nav{display:flex;flex-wrap:wrap;gap:6px}
+.entete nav a{padding:10px 16px;border-radius:999px;color:#c4cdf0}
+.entete nav a[aria-current="page"]{background:rgba(56,225,255,.14);color:#fff;font-weight:600}
+.pastille{margin-left:4px;padding:1px 7px;border-radius:999px;background:#ffb547;color:#1a1200;font-size:12px;font-weight:700}
+.compte{display:flex;align-items:center;gap:12px;font-size:14px}
+.compte .role{font-size:13px;color:#c4cdf0;border:1px solid rgba(120,150,255,.35);padding:6px 12px;border-radius:999px}
+.compte .role.encadrant{border-color:rgba(255,181,71,.45)}
+.lien-bouton{background:none;border:0;padding:0;color:#38e1ff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+
+/* Fond de l'application */
+.fond-app{min-height:100vh;background:radial-gradient(900px 500px at 85% -10%, rgba(139,92,255,.25), transparent 60%), radial-gradient(700px 400px at -10% 30%, rgba(56,225,255,.14), transparent 60%), #070b1d}
+.contenu{max-width:1180px;margin:0 auto;padding:44px 24px 64px}
+h1.titre{margin:0;font:700 40px 'Space Grotesk',system-ui,sans-serif}
+.sous-titre{margin:8px 0 0;color:#9aa6d1}
+.carte{padding:24px;border-radius:16px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18)}
+.bouton{display:inline-block;padding:14px 22px;border:0;border-radius:12px;background:linear-gradient(135deg,#a98bff,#38e1ff);color:#06122b;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:center}
+.bouton:hover{color:#06122b;filter:brightness(1.08)}
+.bouton:disabled{opacity:.55;cursor:wait}
+.bouton.secondaire{background:transparent;border:1px solid rgba(120,150,255,.35);color:#e8ecff;font-weight:600}
+.bouton.vert{background:#3ef0a1;color:#03241a}
+.champ{display:grid;gap:6px;font-size:14px;font-weight:500}
+.champ input{padding:12px;border-radius:10px;border:1px solid rgba(120,150,255,.3);background:#0b1430;color:#e8ecff;font:15px Inter,system-ui,sans-serif;width:100%}
+.champ input.mono{font:14px 'JetBrains Mono',monospace}
+.message{margin:0;padding:12px 16px;border-radius:12px;font-size:14px}
+.message.erreur{background:rgba(255,92,115,.12);border:1px solid rgba(255,92,115,.45);color:#ffc2cc}
+.message.ok{background:rgba(62,240,161,.1);border:1px solid rgba(62,240,161,.45);color:#c9fbe5}
+.etat{display:inline-block;padding:4px 10px;border-radius:999px;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.3px}
+.etat.READY{color:#3ef0a1;background:rgba(62,240,161,.14)}
+.etat.TO_FIX,.etat.DEPLOY_FAILED{color:#ff5c73;background:rgba(255,92,115,.14)}
+.etat.VERIFIED{color:#ffb547;background:rgba(255,181,71,.14)}
+.etat.VERIFYING,.etat.DEPLOYING{color:#38e1ff;background:rgba(56,225,255,.14)}
+.vide{padding:28px;color:#9aa6d1;text-align:center}
+
+/* Robots : animations */
+@keyframes rb-plane{50%{transform:translateY(-14px)}}
+@keyframes rb-cligne{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes rb-ombre{50%{transform:scaleX(.78);opacity:.3}}
+@keyframes rb-antenne{50%{box-shadow:0 0 22px 6px rgba(255,79,163,.85)}}
+@keyframes rb-sautA{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-80px) rotate(-10deg)}70%{transform:translateY(-80px) rotate(360deg)}100%{transform:translateY(0) rotate(360deg)}}
+@keyframes rb-sautB{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-80px) rotate(10deg)}70%{transform:translateY(-80px) rotate(-360deg)}100%{transform:translateY(0) rotate(-360deg)}}
+@keyframes ro-plane{50%{transform:translateY(-16px)}}
+@keyframes ro-tourne{to{transform:rotate(360deg)}}
+@keyframes ro-halo{50%{opacity:.5;transform:scaleX(.85)}}
+@keyframes ro-cligne{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes ro-aileG{50%{transform:rotate(-18deg)}}
+@keyframes ro-aileD{50%{transform:rotate(18deg)}}
+@keyframes rv-roule{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+@keyframes rv-led{50%{opacity:.35}}
+@keyframes rv-scan{0%{left:-30px}100%{left:100%}}
+@keyframes rv-chenille{to{background-position:20px 0}}
+@media (prefers-reduced-motion: reduce){.rb-anim,.ro-anim,.rv-anim{animation:none!important}html{scroll-behavior:auto}}
+@media (max-width:760px){
+  .entete{padding:10px 14px;gap:8px}
+  .entete .marque span{display:none}
+  .entete nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:4px;scrollbar-width:none}
+  .entete nav a{padding:8px 12px;white-space:nowrap;font-size:14px}
+  .compte{gap:8px;font-size:13px}
+  .compte .role{padding:4px 9px;font-size:12px}
+  .contenu{padding:24px 16px 48px}
+  h1.titre{font-size:32px}
+}

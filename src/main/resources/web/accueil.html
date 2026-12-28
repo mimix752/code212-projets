@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+.raccourci{display:block;padding:24px;border-radius:16px;background:rgba(20,30,66,.62);border:1px solid rgba(120,150,255,.18);color:#e8ecff;transition:transform .2s,border-color .2s}
+.raccourci:hover{color:#e8ecff;transform:translateY(-3px);border-color:rgba(56,225,255,.45)}
+@media (max-width:760px){#salut{font-size:38px!important}}
+@media (max-width:900px){.etapes-accueil{grid-template-columns:repeat(2,minmax(0,1fr))!important}.raccourcis{grid-template-columns:1fr!important}}
+</style>
+</head>
+<body class="fond-app">
+<main class="contenu" style="padding-top:56px">
+  <p class="message erreur" id="refus" hidden style="margin-bottom:24px">L'espace encadrant est réservé aux comptes @uca.ma.</p>
+  <section style="display:flex;flex-wrap:wrap;align-items:center;gap:40px">
+    <div style="flex:1 1 520px;min-width:0">
+      <p style="margin:0 0 10px;color:#38e1ff;font-weight:600;font-size:14px">Centre Code 212 · ENSA Marrakech</p>
+      <h1 style="margin:0;font:700 56px/1.05 'Space Grotesk',system-ui,sans-serif;letter-spacing:-1px" id="salut">Du commit Git au Product Label</h1>
+      <p style="margin:18px 0 0;max-width:560px;color:#b6c0e6;font-size:17px;line-height:1.6" id="intro">Déposez votre version avec son SHA. Jenkins la vérifie, l'encadrant autorise son image, la recette la déploie et lui donne son label.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:28px">
+        <a class="bouton" id="action" href="/versions.html#deposer">Déposer une version</a>
+        <a class="bouton secondaire" href="/versions.html">Voir les versions</a>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:36px;margin-top:40px">
+        <div><div style="font:700 36px 'Space Grotesk',system-ui,sans-serif" id="nb">–</div><div style="color:#9aa6d1;font-size:14px">versions suivies</div></div>
+        <div><div style="font:700 36px 'Space Grotesk',system-ui,sans-serif;color:#3ef0a1" id="nbPretes">–</div><div style="color:#9aa6d1;font-size:14px">prêtes en recette</div></div>
+        <div><div style="font:700 36px 'Space Grotesk',system-ui,sans-serif;color:#38e1ff" id="delai">–</div><div style="color:#9aa6d1;font-size:14px">délai moyen commit → recette</div></div>
+      </div>
+    </div>
+    <div style="flex:0 1 340px;display:flex;flex-direction:column;align-items:center;gap:16px">
+      <div id="robot"></div>
+      <p id="bulle" role="status" style="margin:0;padding:12px 16px;border-radius:14px;background:rgba(20,30,66,.8);border:1px solid rgba(56,225,255,.35);font-size:14px;max-width:300px;text-align:center">Je regarde où en sont les versions…</p>
+    </div>
+  </section>
+
+  <section aria-label="Parcours d'une version" class="etapes-accueil" style="margin-top:64px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+    <div class="carte" style="padding:18px"><div style="font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#9aa6d1">Étape 1</div><div style="margin-top:6px;font-weight:600">Dépôt</div><div style="margin-top:4px;font-size:13px;color:#9aa6d1">L'équipe donne le SHA</div></div>
+    <div class="carte" style="padding:18px"><div style="font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#9aa6d1">Étape 2</div><div style="margin-top:6px;font-weight:600">Vérification</div><div style="margin-top:4px;font-size:13px;color:#9aa6d1">Jenkins : tests, contrat, image</div></div>
+    <div class="carte" style="padding:18px"><div style="font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#9aa6d1">Étape 3</div><div style="margin-top:6px;font-weight:600">Autorisation</div><div style="margin-top:4px;font-size:13px;color:#9aa6d1">L'encadrant autorise l'image attestée</div></div>
+    <div class="carte" style="padding:18px"><div style="font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#9aa6d1">Étape 4</div><div style="margin-top:6px;font-weight:600">Recette</div><div style="margin-top:4px;font-size:13px;color:#9aa6d1">Image déployée, /health vérifié</div></div>
+    <div class="carte" style="padding:18px"><div style="font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#9aa6d1">Étape 5</div><div style="margin-top:6px;font-weight:600">Label</div><div style="margin-top:4px;font-size:13px;color:#9aa6d1">L'encadrant attribue « Code 212 Ready »</div></div>
+  </section>
+
+  <section id="raccourcis" class="raccourcis" style="margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"></section>
+</main>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script src="/commun.js"></script>
+<script>
+(async () => {
+  const moi = await monterEntete("accueil");
+  const encadrant = moi.role === "ENCADRANT";
+  new RobotRover($("#robot"), { taille: 290 }).monter();
+  if (new URLSearchParams(location.search).get("refuse") === "encadrant") $("#refus").hidden = false;
+  $("#salut").textContent = "Bonjour " + moi.nom.split(" ")[0] + ".";
+  if (encadrant) {
+    $("#intro").textContent = "Jenkins vérifie les versions des équipes. Vous autorisez les images construites, puis vous attribuez le Product Label aux versions prêtes.";
+    $("#action").textContent = "Autoriser les images";
+    $("#action").href = "/encadrant.html";
+  }
+  const [liste, metriques] = await Promise.all([api("/api/soumissions"), api("/api/metriques").catch(() => null)]);
+  const aAutoriser = liste.filter((s) => s.statut === "VERIFIED" && s.digestAtteste).length;
+  const aLabelliser = liste.filter((s) => s.statut === "READY" && !s.productLabel).length;
+  $("#nb").textContent = liste.length;
+  $("#nbPretes").textContent = liste.filter((s) => s.statut === "READY").length;
+  const delais = metriques ? metriques.delais : [];
+  $("#delai").textContent = delais.length ? Math.round(delais.reduce((a, d) => a + d.minutes, 0) / delais.length) + " min" : "–";
+
+  const derniere = [...liste].sort((a, b) => b.id - a.id)[0];
+  let bulle = "Aucune version pour l'instant. " + (encadrant ? "Les équipes n'ont encore rien déposé." : "Dépose la première !");
+  if (encadrant && (aAutoriser || aLabelliser)) {
+    bulle = (aAutoriser ? aAutoriser + " image" + (aAutoriser > 1 ? "s attendent" : " attend") + " votre autorisation. " : "")
+      + (aLabelliser ? aLabelliser + " version" + (aLabelliser > 1 ? "s prêtes attendent" : " prête attend") + " son label." : "");
+  } else if (derniere) {
+    const labellisee = liste.find((s) => s.productLabel);
+    bulle = "Dernière version : " + derniere.version + " (" + derniere.statut + ")."
+      + (labellisee ? " " + labellisee.version + " porte le label « " + labellisee.productLabel + " »." : "");
+  }
+  $("#bulle").textContent = bulle;
+
+  const carte = (href, titre, texte, lien, couleur) => el("a", { class: "raccourci", href, style: couleur ? "border-color:" + couleur : null }, [
+    el("div", { style: "font:700 20px 'Space Grotesk',system-ui,sans-serif" }, titre),
+    el("p", { style: "margin:8px 0 0;color:#9aa6d1;font-size:14px" }, texte),
+    el("div", { style: "margin-top:14px;font-weight:600;color:" + (couleur ? "#ffb547" : "#38e1ff") }, lien),
+  ]);
+  $("#raccourcis").append(
+    carte("/versions.html", "Versions", liste.length + " version" + (liste.length > 1 ? "s" : "") + " déposée" + (liste.length > 1 ? "s" : "") + ", avec leur état.", "Ouvrir les versions"),
+    encadrant
+      ? carte("/encadrant.html", "Encadrant", (aAutoriser + aLabelliser) + " décision" + (aAutoriser + aLabelliser > 1 ? "s" : "") + " en attente.", "Autoriser et labelliser", "rgba(255,181,71,.45)")
+      : carte("/versions.html#deposer", "Déposer", "Une nouvelle version ? Donnez son SHA, Jenkins s'occupe du reste.", "Déposer une version"),
+    carte("/mesures.html", "Mesures", "Délai, fréquence et journal exportable.", "Voir les mesures"),
+  );
+})();
+</script>
+</body>
+</html>

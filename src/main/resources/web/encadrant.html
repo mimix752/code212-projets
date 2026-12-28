@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace encadrant · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+.demande{padding:28px;border-radius:16px;background:rgba(20,30,66,.7);border:1px solid rgba(255,181,71,.45);display:flex;flex-wrap:wrap;gap:28px;align-items:center}
+.demande dl{margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-size:14px}
+.demande dt{color:#9aa6d1}.demande dd{margin:2px 0 0;word-break:break-all}
+.ligne-decision{display:grid;grid-template-columns:110px 150px minmax(0,1fr) minmax(0,1fr) 130px;gap:16px;padding:16px 22px;font-size:14px;border-top:1px solid rgba(120,150,255,.12)}
+.ligne-decision>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ligne-decision:first-child{border-top:0}
+@media (max-width:800px){.ligne-decision{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body class="fond-app">
+<main class="contenu">
+  <h1 class="titre">Espace encadrant</h1>
+  <p class="sous-titre" style="max-width:680px">Jenkins attend votre décision avant la recette. Vous autorisez l'image que Jenkins a construite et attestée pour le build validé, puis vous attribuez le Product Label aux versions dont la recette a réussi.</p>
+  <p class="message ok" id="ok" role="status" hidden style="margin-top:24px"></p>
+
+  <h2 style="margin:40px 0 14px;font:700 22px 'Space Grotesk',system-ui,sans-serif">Images à autoriser</h2>
+  <div id="aAutoriser" style="display:grid;gap:16px"></div>
+
+  <h2 style="margin:40px 0 14px;font:700 22px 'Space Grotesk',system-ui,sans-serif">Labels à attribuer</h2>
+  <div id="aLabelliser" style="display:grid;gap:16px"></div>
+
+  <h2 style="margin:44px 0 14px;font:700 20px 'Space Grotesk',system-ui,sans-serif">Décisions récentes</h2>
+  <div id="recentes" style="border-radius:16px;border:1px solid rgba(120,150,255,.18);background:rgba(20,30,66,.62)"></div>
+</main>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script src="/commun.js"></script>
+<script src="/decisions.js"></script>
+<script>
+(async () => {
+  await monterEntete("encadrant");
+  const vide = (texte) => el("p", { class: "carte vide", style: "margin:0" }, texte);
+
+  async function charger(message) {
+    if (message) { $("#ok").textContent = message; $("#ok").hidden = false; }
+    const [liste, evenements] = await Promise.all([api("/api/soumissions"), api("/api/evenements")]);
+    const apres = (texte) => charger(texte);
+    const demande = (s, action, controle) => el("article", { class: "demande" }, [
+      el("div", { style: "flex:999 1 480px;min-width:0" }, [
+        el("div", { style: "display:flex;flex-wrap:wrap;align-items:center;gap:12px" }, [
+          el("a", { href: "/version.html?id=" + s.id, style: "font:700 26px 'Space Grotesk',system-ui,sans-serif;color:#e8ecff" }, s.version), etat(s.statut),
+          el("span", { style: "color:#9aa6d1;font-size:14px" }, s.projet + " · build #" + (s.buildNumber ?? "?") + " réussi"
+            + (s.soumisePar ? " · déposée par " + s.soumisePar : "")),
+        ]),
+        el("dl", {}, [
+          el("div", {}, [el("dt", {}, "Commit"), el("dd", { class: "mono" }, s.revision)]),
+          el("div", {}, [el("dt", {}, "Contrôles"), el("dd", { style: "color:#3ef0a1" }, controle)]),
+          s.digestDeploye ? el("div", { style: "grid-column:1 / -1" }, [el("dt", {}, "Image en recette"), el("dd", { class: "mono" }, s.digestDeploye)]) : null,
+        ]),
+      ]),
+      el("div", { style: "flex:1 1 300px" }, action),
+    ]);
+    const aAutoriser = liste.filter((s) => s.statut === "VERIFIED").sort((a, b) => b.id - a.id);
+    const aLabelliser = liste.filter((s) => s.statut === "READY" && !s.productLabel).sort((a, b) => b.id - a.id);
+    $("#aAutoriser").replaceChildren(...(aAutoriser.length
+      ? aAutoriser.map((s) => demande(s, formulaireAutorisation(s, apres), "Tests, PostgreSQL et Pact passés"))
+      : [vide("Aucune image n'attend votre autorisation.")]));
+    $("#aLabelliser").replaceChildren(...(aLabelliser.length
+      ? aLabelliser.map((s) => demande(s, boutonLabel(s, apres), "Recette réussie : digest conforme, /health ok"))
+      : [vide("Aucune version prête n'attend son label.")]));
+
+    const decisions = evenements.filter((e) => e.type === "APPROBATION" || e.type === "LABEL").reverse().slice(0, 12);
+    $("#recentes").replaceChildren(...(decisions.length ? decisions.map((e) => el("div", { class: "ligne-decision" }, [
+      el("strong", {}, e.version),
+      el("span", { style: "color:" + (e.type === "LABEL" ? "#3ef0a1" : "#ffb547") }, e.type === "LABEL" ? "Label attribué" : "Image autorisée"),
+      el("span", { class: "mono", style: "color:#c4cdf0", title: e.digest || "" }, digestCourt(e.digest)),
+      el("span", { style: "color:#c4cdf0", title: e.acteur || "" }, e.acteur ? "par " + e.acteur : "–"),
+      el("span", { style: "color:#9aa6d1" }, dateCourte(e.horodatage)),
+    ])) : [el("p", { class: "vide", style: "margin:0" }, "Pas encore de décision.")]));
+  }
+  await charger();
+  // Les demandes arrivent quand Jenkins publie : la page se met à jour sans rechargement
+  setInterval(() => { if (!document.querySelector(".demande button:disabled")) charger().catch(() => {}); }, 10000);
+})();
+</script>
+</body>
+</html>

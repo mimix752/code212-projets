@@ -20,4 +20,10 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/code212
       DB_USER: code212
       DB_PASSWORD: code212
+      # Comptes et rôles : valeurs lues dans .env (jamais commité, voir .env.exemple)
+      URL_PUBLIQUE: ${URL_PUBLIQUE:-http://localhost:8090}
+      CLE_API_JENKINS: ${CLE_API_JENKINS:-}
+      ENCADRANTS: ${ENCADRANTS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports: ["8090:8080"]

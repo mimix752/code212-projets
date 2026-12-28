@@ -3,7 +3,8 @@
 //             04 GitOps (mode sans cluster) · 05 version dégradée (simulation) · 06 mesures
 //
 // Chaque étape publie son résultat sur la plateforme, qui retrouve la soumission par son SHA.
-// Barrière de recette : seul un digest autorisé par l'encadrant sur la plateforme est déployé.
+// Jenkins s'y authentifie avec sa clé (credential « code212-plateforme ») : build, image attestée, recette.
+// Barrière de recette : seule l'image attestée de ce build, autorisée par l'encadrant, est déployée.
 // Les démonstrations sont pilotées par demo/scenario.env (versionné) ; un paramètre renseigné prime.
 pipeline {
     agent any
@@ -93,13 +94,13 @@ pipeline {
                 }
                 success {
                     sh 'bash scripts/evenements-run.sh "$VERSION" BUILD_OK'
-                    sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":true}"'
+                    script { avecCleApi { sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":true}"' } }
                     recordCoverage(tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
                         sourceDirectories: [[path: 'src/main/java']])
                 }
                 failure {
                     sh 'bash scripts/evenements-run.sh "$VERSION" BUILD_ECHEC || true'
-                    sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":false}"'
+                    script { avecCleApi { sh 'bash scripts/plateforme.sh build "{\\"commit\\":\\"$GIT_COMMIT\\",\\"buildNumber\\":$BUILD_NUMBER,\\"passed\\":false}"' } }
                     echo 'Build ou contrat en échec : la promotion est bloquée.'
                 }
             }
@@ -128,6 +129,10 @@ pipeline {
             }
             post {
                 always { archiveArtifacts artifacts: 'target/controle-digest.txt', allowEmptyArchive: true }
+                // Seule l'image dont le digest vient d'être contrôlé est attestée sur la plateforme
+                success {
+                    script { avecCleApi { sh 'bash scripts/plateforme.sh image "{\\"digest\\":\\"$DIGEST_CONSTRUIT\\",\\"buildNumber\\":$BUILD_NUMBER}"' } }
+                }
             }
         }
 
@@ -139,11 +144,12 @@ pipeline {
                     // waitUntil attend une expression booléenne : en déclaratif, elle doit être dans un bloc script.
                     timeout(time: 30, unit: 'MINUTES') {
                         waitUntil(initialRecurrencePeriod: 10000, quiet: true) {
-                            return sh(script: 'bash scripts/approbation.sh attendre "$DIGEST_CONSTRUIT"', returnStatus: true) == 0
+                            return sh(script: 'bash scripts/approbation.sh attendre "$DIGEST_CONSTRUIT" "$GIT_COMMIT"', returnStatus: true) == 0
                         }
                     }
                 }
-                sh 'bash scripts/approbation.sh exiger "$DIGEST_CONSTRUIT"'
+                // L'image autorisée doit être celle de cette révision, pas celle d'une autre version
+                sh 'bash scripts/approbation.sh exiger "$DIGEST_CONSTRUIT" "$GIT_COMMIT"'
                 sh 'bash scripts/evenements-run.sh "$VERSION" APPROBATION "$DIGEST_CONSTRUIT"'
             }
         }
@@ -178,11 +184,15 @@ pipeline {
                     sh 'bash scripts/evenements-run.sh "$VERSION" RECETTE_ECHEC "$DIGEST_DECLARE" || true'
                 }
                 always {
-                    sh '''
-                        OBSERVE="$(cat target/recette/digest-observe.txt 2>/dev/null || echo inconnu)"
-                        SANTE=false; [ "$(cat target/recette/sante.txt 2>/dev/null)" = "OK" ] && SANTE=true
-                        bash scripts/plateforme.sh recette "{\\"digestObserve\\":\\"$OBSERVE\\",\\"santeOk\\":$SANTE}"
-                    '''
+                    script {
+                        avecCleApi {
+                            sh '''
+                                OBSERVE="$(cat target/recette/digest-observe.txt 2>/dev/null || echo inconnu)"
+                                SANTE=false; [ "$(cat target/recette/sante.txt 2>/dev/null)" = "OK" ] && SANTE=true
+                                bash scripts/plateforme.sh recette "{\\"digestObserve\\":\\"$OBSERVE\\",\\"santeOk\\":$SANTE}"
+                            '''
+                        }
+                    }
                     archiveArtifacts artifacts: 'target/recette/**', allowEmptyArchive: true
                 }
             }
@@ -247,6 +257,24 @@ def avecCleDeProvenance(Closure corps) {
         withCredentials([string(credentialsId: 'code212-provenance', variable: 'PROVENANCE_CLE')]) { corps() }
     } else {
         echo 'Credential code212-provenance absent : provenance non signée'
+        corps()
+    }
+}
+
+// Clé d'API de la plateforme : credential Jenkins (Secret text « code212-plateforme »), exposé à
+// scripts/plateforme.sh sous le nom CLE_API_JENKINS et masqué dans les journaux. S'il manque, la
+// plateforme refuse les résultats (401) et le pipeline le signale sans s'arrêter.
+def avecCleApi(Closure corps) {
+    boolean cle = true
+    try {
+        withCredentials([string(credentialsId: 'code212-plateforme', variable: 'CLE_API_JENKINS')]) { }
+    } catch (err) {
+        cle = false
+    }
+    if (cle) {
+        withCredentials([string(credentialsId: 'code212-plateforme', variable: 'CLE_API_JENKINS')]) { corps() }
+    } else {
+        echo 'Credential code212-plateforme absent : la plateforme refusera ce résultat (README, « Clé de Jenkins »)'
         corps()
     }
 }

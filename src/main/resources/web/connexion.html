@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · Code 212 Projets</title>
+<link rel="icon" href="/img/logo-code212.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/commun.css">
+<style>
+.onglet{padding:11px 8px;border-radius:9px;border:0;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;transition:background .25s,color .25s}
+.google{display:flex;align-items:center;justify-content:center;gap:12px;padding:13px;border-radius:12px;background:#fff;color:#1f1f1f;font-weight:600;font-size:15px;border:1px solid #dadce0}
+.google:hover{color:#1f1f1f;background:#f4f6fb}
+.google[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.separateur{display:flex;align-items:center;gap:12px;color:#9aa6d1;font-size:13px}
+.separateur::before,.separateur::after{content:"";flex:1;height:1px;background:rgba(120,150,255,.25)}
+.formulaire input{padding:13px;border-radius:10px;border:1px solid rgba(120,150,255,.3);background:#0b1430;color:#e8ecff;font:15px Inter,system-ui,sans-serif;width:100%}
+.formulaire input:focus{border-color:#38e1ff;outline:none;box-shadow:0 0 0 3px rgba(56,225,255,.2)}
+.btn-neige{padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(11,16,38,.6);color:#e8ecff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+/* Mise en page : tout tient dans l'écran d'un ordinateur, même bas (768 ou 720 px) */
+.cote-robot{gap:22px;padding:48px 72px}
+.zone-form{padding:40px 32px}
+.formulaire{padding:32px;gap:16px}
+.bulle{margin:0 0 140px}
+.logo-mobile{display:none}
+@media (max-height:860px) and (min-width:761px){
+  .cote-robot{gap:14px;padding:24px 56px}
+  .titre-connexion{font-size:34px!important}
+  .texte-connexion{font-size:15px!important}
+  .zone-form{padding:16px 28px}
+  .formulaire{padding:22px 26px;gap:10px}
+  .formulaire input{padding:10px 12px}
+  .formulaire h2{font-size:22px!important}
+  .google{padding:10px}
+  .bulle{margin-bottom:110px}
+}
+@media (max-height:720px) and (min-width:761px){
+  .texte-connexion,.note-domaines{display:none}
+  .formulaire{gap:8px}
+  .bulle{margin-bottom:90px}
+}
+/* Téléphone : le formulaire d'abord, le robot ensuite */
+@media (max-width:760px){
+  .zone-form{order:1;padding:72px 14px 16px}
+  .cote-robot{order:2;padding:8px 22px 40px;gap:14px}
+  .cote-robot > a{display:none!important}
+  .titre-connexion{font-size:26px!important}
+  .formulaire{padding:22px 18px;gap:12px}
+  .logo-mobile{display:block;align-self:flex-start}
+  .bulle{margin-bottom:90px}
+}
+</style>
+</head>
+<body>
+<div id="page" data-ref="refRacine" style="position:relative;overflow:hidden;min-height:100vh;font-family:Inter,sans-serif;color:#e8ecff;display:flex;flex-wrap:wrap;background:radial-gradient(900px 500px at 20% 10%, rgba(139,92,255,.25), transparent 60%), radial-gradient(700px 400px at 90% 90%, rgba(56,225,255,.12), transparent 60%), #070b1d">
+  <canvas data-ref="refCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
+  <div style="position:absolute;top:18px;right:22px;z-index:6;display:flex;gap:8px">
+    <button type="button" class="btn-neige" data-clic="secouer">Secouer</button>
+    <button type="button" class="btn-neige" data-clic="basculerNeige" data-attr="aria-pressed:neigeTexte" data-texte="libelleNeige"></button>
+  </div>
+  <section class="cote-robot" style="flex:1 1 520px;display:flex;flex-direction:column;justify-content:center">
+    <a href="/" style="align-self:flex-start;display:flex;flex-direction:column;gap:14px"><span style="font-size:14px;font-weight:600">‹ Retour à la présentation</span><img src="/img/logo-code212.png" alt="Code 212" style="height:40px;width:auto;display:block"></a>
+    <h1 class="titre-connexion" style="margin:0;font:700 44px/1.1 'Space Grotesk',system-ui,sans-serif;max-width:520px">Suivi des versions, du commit au Product Label</h1>
+    <p class="texte-connexion" style="margin:0;max-width:460px;color:#b6c0e6;font-size:16px;line-height:1.6">Chaque acteur voit ce qui le concerne : l'équipe dépose ses versions, l'encadrant autorise les images et attribue le label.</p>
+    <div style="display:flex;align-items:flex-end;gap:20px;margin-top:8px">
+      <button type="button" data-clic="sauter" aria-label="Faire sauter le robot" style="padding:0;border:0;background:transparent;cursor:pointer"><div data-ref="refRobot"></div></button>
+      <p role="status" class="bulle" data-texte="parole" style="padding:12px 16px;border-radius:14px 14px 14px 4px;background:rgba(20,30,66,.85);border:1px solid rgba(56,225,255,.35);font-size:14px;max-width:240px"></p>
+    </div>
+  </section>
+
+  <section class="zone-form" style="flex:1 1 460px;display:flex;align-items:center;justify-content:center;position:relative;z-index:4">
+    <form class="formulaire" data-neige data-ref="refForm" data-style="styleForm" novalidate>
+      <a class="logo-mobile" href="/" aria-label="Retour à la présentation"><img src="/img/logo-code212.png" alt="Code 212" style="height:28px;width:auto;display:block"></a>
+      <div role="tablist" aria-label="Accès à la plateforme" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:12px;background:rgba(7,11,29,.55);border:1px solid rgba(120,150,255,.2)">
+        <button type="button" role="tab" class="onglet" data-attr="aria-selected:ongletConnexion" data-style="styleOngletConnexion" data-clic="versConnexion">Se connecter</button>
+        <button type="button" role="tab" class="onglet" data-attr="aria-selected:ongletInscription" data-style="styleOngletInscription" data-clic="versInscription">S'inscrire</button>
+      </div>
+      <div>
+        <h2 data-texte="titre" style="margin:0;font:700 26px 'Space Grotesk',system-ui,sans-serif"></h2>
+        <p data-texte="aide" style="margin:6px 0 0;color:#9aa6d1;font-size:14px;line-height:1.5"></p>
+      </div>
+      <a class="google" href="/auth/google" data-clic="google" data-attr="aria-disabled:googleIndisponible;title:titreGoogle">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span>Continuer avec Google</span>
+      </a>
+      <div class="separateur">ou avec votre adresse UCA</div>
+      <label data-style="styleChampNom" style="display:grid;gap:6px;font-size:14px;font-weight:500">Nom complet<input name="nom" autocomplete="name" maxlength="120" placeholder="Mariam Essaber" data-focus="regarder"></label>
+      <label style="display:grid;gap:6px;font-size:14px;font-weight:500">Adresse e-mail UCA<input type="email" name="email" autocomplete="email" required placeholder="prenom.nom@uca.ac.ma" data-saisie="saisieEmail" data-focus="regarder"></label>
+      <p data-texte="roleDetecte" data-style="styleRole"></p>
+      <label style="display:grid;gap:6px;font-size:14px;font-weight:500">Mot de passe<input type="password" name="motDePasse" required data-attr="autocomplete:autoMdp;minlength:minMdp" data-focus="cacher" data-blur="montrer" placeholder="••••••••"></label>
+      <p role="alert" class="message erreur" data-texte="erreur" data-style="styleErreur"></p>
+      <button type="submit" class="bouton" data-texte="libelleEnvoyer" data-attr="disabled:envoi" style="padding:15px;font-size:16px"></button>
+      <p class="note-domaines" style="margin:0;color:#9aa6d1;font-size:13px;line-height:1.5">Équipes : adresse <b data-texte="domaineEquipe"></b> · Encadrants (qui valident aussi) : <b data-texte="domaineEncadrant"></b>. Jenkins n'utilise pas ce formulaire : il publie ses résultats avec sa propre clé.</p>
+    </form>
+  </section>
+</div>
+<script src="/lier.js"></script>
+<script src="/robots.js"></script>
+<script>
+const ERREURS = {
+  "google-non-configure": "La connexion Google n'est pas encore configurée sur ce serveur. Utilisez votre adresse et un mot de passe.",
+  "google-annule": "Connexion Google annulée.",
+  "google-etat": "La connexion Google a expiré. Réessayez.",
+  "google-echec": "Google n'a pas pu confirmer votre compte. Réessayez.",
+  "domaine": "Ce compte Google n'est pas accepté : utilisez une adresse UCA (@uca.ac.ma pour une équipe, @uca.ma pour un encadrant déclaré par le labo).",
+};
+
+/** Page de connexion et d'inscription : le robot, la neige qui tombe sur le formulaire et le givre. */
+class Connexion extends Composant {
+  constructor(racine) {
+    super(racine);
+    const q = new URLSearchParams(location.search);
+    this.state = {
+      mode: q.get("mode") === "inscription" ? "inscription" : "connexion",
+      cache: false, sauts: 0, parole: "Salut ! Clique sur moi.", neige: true, gel: 0,
+      erreur: ERREURS[q.get("erreur")] || "", envoi: false, email: "",
+      google: true, domaineEquipe: "uca.ac.ma", domaineEncadrant: "uca.ma", inscriptionEncadrant: true,
+    };
+    // Après la connexion, retour à la page demandée (uniquement une page de ce site)
+    const suite = q.get("suite") || "";
+    this.suite = /^\/[a-z0-9_-]+\.html(\?[A-Za-z0-9_.%=&-]*)?$/.test(suite) ? suite : "/accueil.html";
+  }
+
+  componentDidMount() {
+    addEventListener("resize", () => this.rendre());
+    this.robot = new RobotConnexion(this.refRobot, this.propsRobot()).monter();
+    this.form.addEventListener("submit", (e) => { e.preventDefault(); this.envoyer(); });
+    fetch("/auth/config").then((r) => r.json()).then((c) => this.setState({
+      google: !!c.google, domaineEquipe: c.domaineEquipe, domaineEncadrant: c.domaineEncadrant,
+      inscriptionEncadrant: c.inscriptionEncadrant !== false,
+    })).catch(() => {});
+    this.demarrerNeige();
+  }
+
+  propsRobot() {
+    // Le robot suit la place disponible : plus petit sur un écran bas ou un téléphone
+    const taille = innerWidth <= 760 ? 160 : innerHeight < 700 ? 170 : innerHeight < 860 ? 205 : 250;
+    return { cache: this.state.cache, sauts: this.state.sauts, taille };
+  }
+
+  rendre() {
+    super.rendre();
+    if (this.robot) { this.robot.props = this.propsRobot(); this.robot.rendre(); }
+  }
+
+  async envoyer() {
+    const champ = (n) => this.form.elements[n].value;
+    const inscription = this.state.mode === "inscription";
+    const corps = inscription
+      ? { nom: champ("nom"), email: champ("email"), motDePasse: champ("motDePasse") }
+      : { email: champ("email"), motDePasse: champ("motDePasse") };
+    this.setState({ envoi: true, erreur: "" });
+    try {
+      const r = await fetch(inscription ? "/auth/inscription" : "/auth/connexion", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
+      });
+      const donnees = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(donnees.erreur || "Erreur " + r.status);
+      this.setState({ parole: "Bienvenue " + donnees.nom.split(" ")[0] + " !" });
+      location.assign(this.suite);
+    } catch (e) {
+      this.setState({ envoi: false, erreur: e.message, parole: "Oups… vérifie tes informations." });
+    }
+  }
+
+  roleDe(email) {
+    const i = email.lastIndexOf("@");
+    if (i < 1) return null;
+    const d = email.slice(i + 1).trim().toLowerCase();
+    if (d === this.state.domaineEquipe) return "équipe";
+    if (d === this.state.domaineEncadrant) return "encadrant";
+    return d.includes(".") ? "hors" : null;
+  }
+
+  demarrerNeige() {
+    if (this.calme || typeof window === 'undefined' || !this.canvas || !this.racine) return;
+    const cv = this.canvas, racine = this.racine, ctx = cv.getContext('2d');
+    this.ctx = ctx;
+    const taille = () => {
+      const r = racine.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      this.W = r.width; this.H = r.height;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    taille();
+    this.ro = new ResizeObserver(taille); this.ro.observe(racine);
+    this.flocons = []; this.tas = new Map(); this.sol = null;
+    this.givre = { niveau: 0, pointes: [], toile: null, l: 0, h: 0, palier: 0 };
+    this.souris = { x: -999, y: -999, vx: 0, vy: 0 };
+    this.onMove = (e) => {
+      const r = racine.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      this.souris.vx = x - this.souris.x; this.souris.vy = y - this.souris.y; this.souris.x = x; this.souris.y = y;
+    };
+    this.onClick = (e) => {
+      const r = racine.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < 0 || y < 0 || x > this.W || y > this.H) return;
+      for (let i = 0; i < 36; i++) {
+        const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 4;
+        this.flocons.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: 1.5 + Math.random() * 2.5, libre: true });
+      }
+    };
+    window.addEventListener('mousemove', this.onMove);
+    window.addEventListener('click', this.onClick);
+    const boucle = () => { this.pas(); this.raf = requestAnimationFrame(boucle); };
+    boucle();
+  }
+  componentWillUnmount() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.ro) this.ro.disconnect();
+    if (this.onMove) window.removeEventListener('mousemove', this.onMove);
+    if (this.onClick) window.removeEventListener('click', this.onClick);
+  }
+  // Une surface = le haut d'un élément marqué data-neige, plus le sol ; chaque surface garde une hauteur de neige tous les 4 px
+  surfaces() {
+    const r0 = this.racine.getBoundingClientRect(), out = [];
+    this.racine.querySelectorAll('[data-neige]').forEach((el) => {
+      const r = el.getBoundingClientRect(), n = Math.max(1, Math.ceil(r.width / 4));
+      let h = this.tas.get(el);
+      if (!h || h.length !== n) { h = new Float32Array(n); this.tas.set(el, h); }
+      out.push({ x: r.left - r0.left, y: r.top - r0.top, w: r.width, h });
+    });
+    const n = Math.ceil(this.W / 4);
+    if (!this.sol || this.sol.length !== n) this.sol = new Float32Array(n);
+    out.push({ x: 0, y: this.H, w: this.W, h: this.sol });
+    return out;
+  }
+  secouerNeige() {
+    if (!this.ctx) return;
+    for (const s of this.surfaces()) {
+      for (let i = 0; i < s.h.length; i++) {
+        if (s.h[i] > 1 && Math.random() < 0.5) this.flocons.push({ x: s.x + i * 4 + 2, y: s.y - s.h[i], vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 3, r: 1.5 + Math.random() * 2, libre: true });
+        s.h[i] = 0;
+      }
+    }
+  }
+  pas() {
+    const ctx = this.ctx, W = this.W, H = this.H, m = this.souris;
+    ctx.clearRect(0, 0, W, H);
+    const S = this.surfaces();
+    this.dessinerGivre(ctx);
+    // Neige légère et lente : un flocon tous les quatre images environ
+    if (this.state.neige && this.flocons.length < 90 && Math.random() < 0.25) {
+      this.flocons.push({ x: Math.random() * W, y: -8, vx: 0, vy: 0.25 + Math.random() * 0.45, r: 1.2 + Math.random() * 2.2, libre: false, ph: Math.random() * 6 });
+    }
+    // La souris balaie la neige posée
+    for (const s of S) {
+      if (m.x < s.x - 8 || m.x > s.x + s.w + 8) continue;
+      const i0 = Math.floor((m.x - s.x) / 4);
+      for (let k = -4; k <= 4; k++) {
+        const i = i0 + k;
+        if (i < 0 || i >= s.h.length || s.h[i] < 0.5) continue;
+        const haut = s.y - s.h[i];
+        if (m.y > haut - 14 && m.y < s.y + 6) {
+          const pris = Math.min(s.h[i], 2.5);
+          s.h[i] -= pris;
+          if (Math.random() < 0.6) this.flocons.push({ x: s.x + i * 4 + 2, y: haut - 2, vx: m.vx * 0.35 + (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 2 - Math.abs(m.vy) * 0.2, r: 1.5 + Math.random() * 2, libre: true });
+        }
+      }
+    }
+    if (!this.state.neige) for (const s of S) for (let i = 0; i < s.h.length; i++) if (s.h[i] > 0) s.h[i] = Math.max(0, s.h[i] - 0.03);
+    m.vx *= 0.6; m.vy *= 0.6;
+    const garde = [];
+    ctx.fillStyle = '#ffffff';
+    for (const f of this.flocons) {
+      if (f.libre) { f.vy = Math.min(f.vy + 0.08, 2.5); f.vx *= 0.98; } else { f.ph += 0.012; f.vx = Math.sin(f.ph) * 0.3; }
+      const dx = f.x - m.x, dy = f.y - m.y, d2 = dx * dx + dy * dy;
+      if (d2 < 2500) { const d = Math.sqrt(d2) || 1; f.vx += (dx / d) * 0.6; f.libre = true; }
+      const nx = f.x + f.vx, ny = f.y + f.vy;
+      let pose = false;
+      if (f.vy > 0) {
+        for (const s of S) {
+          if (nx < s.x || nx >= s.x + s.w) continue;
+          const i = Math.floor((nx - s.x) / 4), haut = s.y - s.h[i];
+          if (f.y <= haut && ny >= haut) {
+            const ajout = f.r * 0.7;
+            s.h[i] = Math.min(28, s.h[i] + ajout);
+            if (i > 0) s.h[i - 1] = Math.min(28, s.h[i - 1] + ajout * 0.4);
+            if (i < s.h.length - 1) s.h[i + 1] = Math.min(28, s.h[i + 1] + ajout * 0.4);
+            pose = true; break;
+          }
+        }
+      }
+      if (pose) continue;
+      f.x = nx; f.y = ny;
+      if (f.y > H + 20 || f.x < -30 || f.x > W + 30) continue;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      garde.push(f);
+    }
+    this.flocons = garde;
+    ctx.globalAlpha = 1;
+    for (const s of S) {
+      const h = s.h;
+      for (let i = 1; i < h.length; i++) { const e = h[i] - h[i - 1]; if (Math.abs(e) > 3) { const t = e * 0.25; h[i] -= t; h[i - 1] += t; } }
+      if (h[0] > 2) h[0] -= 0.05;
+      if (h[h.length - 1] > 2) h[h.length - 1] -= 0.05;
+      let vide = true; for (let i = 0; i < h.length; i++) if (h[i] > 0.3) { vide = false; break; }
+      if (vide) continue;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y);
+      for (let i = 0; i < h.length; i++) ctx.lineTo(s.x + i * 4 + 2, s.y - h[i]);
+      ctx.lineTo(s.x + s.w, s.y); ctx.closePath();
+      ctx.fillStyle = 'rgba(242,247,255,.96)'; ctx.shadowColor = 'rgba(170,215,255,.6)'; ctx.shadowBlur = 6;
+      ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+    }
+  }
+  // Givre : il gagne le formulaire tant qu'il neige (environ 45 s pour geler), et fond quand la neige s'arrête (environ 12 s)
+  dessinerGivre(ctx) {
+    const g = this.givre, form = this.racine.querySelector('form[data-neige]');
+    if (!form) return;
+    const r0 = this.racine.getBoundingClientRect(), r = form.getBoundingClientRect();
+    const x0 = r.left - r0.left, y0 = r.top - r0.top, L = r.width, H = r.height;
+    if (!g.toile || g.l !== Math.round(L) || g.h !== Math.round(H)) {
+      g.toile = document.createElement('canvas'); g.l = Math.round(L); g.h = Math.round(H);
+      g.toile.width = g.l; g.toile.height = g.h; g.pointes = [];
+    }
+    const t = g.toile.getContext('2d');
+    const avant = g.niveau;
+    g.niveau = this.state.neige ? Math.min(1, g.niveau + 1 / (60 * 45)) : Math.max(0, g.niveau - 1 / (60 * 12));
+    if (this.state.neige) {
+      // De nouveaux cristaux partent des bords ; chacun pousse vers l'intérieur et se ramifie
+      if (g.pointes.length < 50 && Math.random() < 0.25) {
+        const bord = Math.floor(Math.random() * 4);
+        const p = bord === 0 ? { x: Math.random() * L, y: 0, a: Math.PI / 2 } : bord === 1 ? { x: L, y: Math.random() * H, a: Math.PI }
+          : bord === 2 ? { x: Math.random() * L, y: H, a: -Math.PI / 2 } : { x: 0, y: Math.random() * H, a: 0 };
+        p.a += (Math.random() - 0.5) * 0.9; p.vie = 8 + Math.random() * 18 * (0.4 + g.niveau);
+        g.pointes.push(p);
+      }
+      t.strokeStyle = 'rgba(225,240,255,.45)'; t.lineWidth = 0.8; t.lineCap = 'round';
+      const suivantes = [];
+      for (const p of g.pointes) {
+        const pas = 2 + Math.random() * 3, nx = p.x + Math.cos(p.a) * pas, ny = p.y + Math.sin(p.a) * pas;
+        t.beginPath(); t.moveTo(p.x, p.y); t.lineTo(nx, ny); t.stroke();
+        p.x = nx; p.y = ny; p.a += (Math.random() - 0.5) * 0.25; p.vie -= 1;
+        if (Math.random() < 0.08 && p.vie > 6) suivantes.push({ x: p.x, y: p.y, a: p.a + (Math.random() < 0.5 ? 1 : -1) * 1.05, vie: p.vie * 0.45 });
+        if (p.vie > 0 && nx > 0 && ny > 0 && nx < L && ny < H) suivantes.push(p);
+      }
+      g.pointes = suivantes.slice(0, 120);
+    }
+    // La souris essuie le givre là où elle passe
+    const m = this.souris, lx = m.x - x0, ly = m.y - y0;
+    if (g.niveau > 0 && lx > 0 && ly > 0 && lx < L && ly < H && (Math.abs(m.vx) + Math.abs(m.vy)) > 0.5) {
+      t.save(); t.globalCompositeOperation = 'destination-out'; t.beginPath(); t.arc(lx, ly, 22, 0, 6.283); t.fill(); t.restore();
+    }
+    if (g.niveau <= 0) { if (avant > 0) { t.clearRect(0, 0, g.l, g.h); g.pointes = []; } return; }
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x0, y0, L, H, 20); else ctx.rect(x0, y0, L, H);
+    ctx.clip();
+    const prof = 14 + 34 * g.niveau, a = 0.22 * g.niveau;
+    const bande = (gx0, gy0, gx1, gy1) => { const d = ctx.createLinearGradient(gx0, gy0, gx1, gy1); d.addColorStop(0, `rgba(235,246,255,${a})`); d.addColorStop(1, 'rgba(235,246,255,0)'); return d; };
+    ctx.fillStyle = bande(x0, y0, x0, y0 + prof); ctx.fillRect(x0, y0, L, prof);
+    ctx.fillStyle = bande(x0, y0 + H, x0, y0 + H - prof); ctx.fillRect(x0, y0 + H - prof, L, prof);
+    ctx.fillStyle = bande(x0, y0, x0 + prof, y0); ctx.fillRect(x0, y0, prof, H);
+    ctx.fillStyle = bande(x0 + L, y0, x0 + L - prof, y0); ctx.fillRect(x0 + L - prof, y0, prof, H);
+    ctx.globalAlpha = Math.min(0.8, g.niveau);
+    ctx.drawImage(g.toile, x0, y0, L, H);
+    ctx.restore();
+    const gel = Math.round(g.niveau * 50) / 50;
+    if (gel !== this.state.gel) this.setState({ gel });
+    // Le robot commente les paliers
+    const palier = g.niveau >= 0.8 ? 2 : g.niveau >= 0.35 ? 1 : 0;
+    if (palier !== g.palier) {
+      const dits = this.state.neige
+        ? ['', 'Brrr… le formulaire commence à geler.', 'Il est gelé ! Arrête la neige pour le dégeler.']
+        : ['Ça y est, tout a fondu.', 'Ça dégèle doucement…', ''];
+      g.palier = palier;
+      if (dits[palier]) this.setState({ parole: dits[palier] });
+    }
+  }
+
+  renderVals() {
+    const PHRASES = ["Hop ! Build vert !", "Encore ! Les tests passent.", "Digest vérifié, tout est conforme.", "Je suis le robot de la recette.", "Pas de label sans preuve !"];
+    const s = this.state;
+    const inscription = s.mode === "inscription";
+    const role = this.roleDe(s.email);
+    const onglet = (actif) => `border:1px solid ${actif ? "#38e1ff" : "transparent"};background:${actif ? "rgba(56,225,255,.16)" : "transparent"};color:${actif ? "#fff" : "#c4cdf0"}`;
+    return {
+      refRacine: (el) => { this.racine = el; },
+      refCanvas: (el) => { this.canvas = el; },
+      refRobot: (el) => { this.refRobot = el; },
+      refForm: (el) => { this.form = el; },
+      sauter: () => this.setState({ sauts: s.sauts + 1, parole: PHRASES[s.sauts % PHRASES.length] }),
+      cacher: () => this.setState({ cache: true, parole: "Je ne regarde pas, promis !" }),
+      montrer: () => this.setState({ cache: false, parole: "C\u2019est bon, je peux regarder ?" }),
+      regarder: () => this.setState({ parole: inscription ? "Enchanté ! Comment tu t\u2019appelles ?" : "Re-bonjour ! On reprend ?" }),
+      saisieEmail: (e) => this.setState({ email: e.target.value }),
+      versConnexion: () => this.setState({ mode: "connexion", erreur: "", parole: "Content de te revoir !" }),
+      versInscription: () => this.setState({ mode: "inscription", erreur: "", parole: "Une nouvelle recrue ? Super !" }),
+      google: (e) => { if (!s.google) { e.preventDefault(); this.setState({ erreur: ERREURS["google-non-configure"] }); } },
+      googleIndisponible: s.google ? null : "true",
+      titreGoogle: s.google ? null : "Connexion Google non configurée sur ce serveur",
+      ongletConnexion: inscription ? "false" : "true",
+      ongletInscription: inscription ? "true" : "false",
+      styleOngletConnexion: onglet(!inscription),
+      styleOngletInscription: onglet(inscription),
+      titre: inscription ? "Créer un compte" : "Connexion",
+      aide: inscription
+        ? "Votre rôle vient de votre adresse : @" + s.domaineEquipe + " pour une équipe, @" + s.domaineEncadrant + " pour un encadrant."
+        : "Avec votre adresse UCA et votre mot de passe, ou votre compte Google UCA.",
+      styleChampNom: inscription ? "display:grid;gap:6px;font-size:14px;font-weight:500" : "display:none",
+      roleDetecte: role === "équipe" ? "Vous serez inscrit comme membre d'une équipe."
+        : role === "encadrant" ? (s.inscriptionEncadrant
+          ? "Vous serez inscrit comme encadrant si le labo a déclaré cette adresse : vous autoriserez les images et attribuerez le label."
+          : s.google ? "Les comptes encadrant se créent avec « Continuer avec Google » (adresse vérifiée par Google)."
+            : "Les comptes encadrant doivent être déclarés par le labo (liste ENCADRANTS de la plateforme).")
+        : role === "hors" ? "Cette adresse n'est pas une adresse UCA." : "",
+      styleRole: !inscription || !role ? "display:none" : `margin:-8px 0 0;font-size:13px;color:${role === "hors" ? "#ff8a9b" : role === "encadrant" ? "#ffb547" : "#3ef0a1"}`,
+      autoMdp: inscription ? "new-password" : "current-password",
+      minMdp: inscription ? "8" : null,
+      erreur: s.erreur,
+      styleErreur: s.erreur ? "" : "display:none",
+      envoi: s.envoi ? "true" : null,
+      libelleEnvoyer: s.envoi ? "Un instant…" : inscription ? "Créer mon compte" : "Se connecter",
+      domaineEquipe: "@" + s.domaineEquipe,
+      domaineEncadrant: "@" + s.domaineEncadrant,
+      styleForm: (() => {
+        // Du bleu nuit vers un bleu glacé, avec un bord et un reflet de givre
+        const n = s.gel, mix = (a, b) => Math.round(a + (b - a) * n);
+        const haut = `rgba(${mix(20, 120)},${mix(30, 170)},${mix(66, 215)},${(0.78 - 0.30 * n).toFixed(2)})`;
+        const bas = `rgba(${mix(20, 70)},${mix(30, 115)},${mix(66, 170)},${(0.78 - 0.18 * n).toFixed(2)})`;
+        return `width:100%;max-width:440px;border-radius:20px;display:flex;flex-direction:column;transition:background .8s,border-color .8s,box-shadow .8s;background:linear-gradient(160deg,${haut},${bas});border:1px solid rgba(${mix(120, 210)},${mix(150, 238)},255,${(0.25 + 0.4 * n).toFixed(2)});box-shadow:inset 0 0 ${Math.round(40 * n)}px rgba(210,238,255,${(0.35 * n).toFixed(2)}),0 0 ${Math.round(34 * n)}px rgba(140,205,255,${(0.28 * n).toFixed(2)});backdrop-filter:blur(${(6 * n).toFixed(1)}px)`;
+      })(),
+      secouer: () => { this.secouerNeige(); this.setState({ parole: "Brrr ! Tout est tombé." }); },
+      neigeTexte: s.neige ? "true" : "false",
+      libelleNeige: s.neige ? "Arrêter la neige" : "Faire neiger",
+      basculerNeige: () => this.setState({ neige: !s.neige, parole: s.neige ? "Fin de la tempête !" : "Il neige sur Marrakech !" }),
+      parole: s.parole,
+    };
+  }
+}
+
+new Connexion(document.getElementById("page")).monter();
+</script>
+</body>
+</html>
